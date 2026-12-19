@@ -625,7 +625,6 @@ class GroupMessage extends StatelessWidget {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     final name = bot?.name ?? item.name ?? 'Bot';
-    final color = bot?.ink ?? item.color ?? dsBotDefaultColor(item.botId ?? name);
     final avatar = CircleAvatar(radius: face / 2, child: Text(name.isEmpty ? '?' : name[0]));
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

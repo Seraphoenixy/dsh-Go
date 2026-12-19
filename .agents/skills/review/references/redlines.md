@@ -2,13 +2,13 @@
 真源为当前目标分支的 AGENTS.md、CONTRIBUTING.md 全文；本表非穷举。严重度属本技能政策，仓库文本仅定义义务。
 
 ## 1. 源码与生成物分离｜❌
-只改真源，不手改生成物：`app/build/`、`.dart_tool/`、l10n 生成结果、guide 同步结果、`replay_viewer.g.dart`。改 `app/lib/l10n/parts/*_zh.arb` / `*_en.arb` 后跑 `python3 app/tool/l10n_merge.py`；改 `docs/guide/` 后跑 `python3 app/tool/guide_sync.py`；改插件 skill 输入后跑 `node sdk/plugin-kit/scripts/sync-skill.mjs`。生成物与输入不一致即阻断。
+只改真源，不手改生成物：`app/build/`、`.dart_tool/`、l10n 生成结果、guide 同步结果、`replay_viewer.g.dart`。改 `app/lib/l10n/parts/*_zh.arb` / `*_en.arb` 后跑 `python3 app/tool/l10n_merge.py`；改 `docs/guide/` 后跑 `python3 app/tool/guide_sync.py`。生成物与输入不一致即阻断。
 
 ## 2. 引擎补丁与 pins 同步｜❌
-`runtime/patches/` 的补丁文件与 `pins.json`（含 `targetSets`）必须同步；不手改正被补丁覆盖的 vendor 产物；鸿蒙改动不得改变 Android 运行时字节；升级引擎版本时补丁必须仍可应用。查 pins、patch 内容、runtime 启动路径。
+上游引擎的补丁文件与 `pins.json`（含 `targetSets`）必须同步；不手改正被补丁覆盖的 vendor 产物；鸿蒙改动不得改变 Android 运行时字节；升级引擎版本时补丁必须仍可应用。查 pins、patch 内容、runtime 启动路径。
 
 ## 3. 桥接协议只有一个真源｜❌
-`/dsh-go/v1/*` 路由的请求/响应形状、错误码（如 `unavailable`）以 `runtime/bridge/dsh-go-bridge/` 为准；App 端（`packages/dsh_client`、`app/lib/state`）只消费，不另立平行定义。改一端必须同步另一端与测试。
+`/dsh-go/v1/*` 路由的请求/响应形状、错误码（如 `unavailable`）以 对应主机实现为准；App 端（`packages/dsh_client`、`app/lib/state`）只消费，不另立平行定义。改一端必须同步另一端与测试。
 
 ## 4. 危险操作以主机回答为准｜❌
 删除会话、权限、凭据这类操作：能力/失败以主机/引擎实际回答为准，不用本地推断冒充；失败给稳定错误码，不静默吞。能力未知不得当作"不支持"。

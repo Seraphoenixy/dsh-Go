@@ -201,9 +201,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// The reply streaming in, as its pieces feel (声音与触感).
   final _texture = StreamTexture();
 
-  /// The composer as plugin controls and ui.json capsules see it.
-  late final _nativeHost = _ChatComposerHost(this);
-
   /// The `@` picker over [_input].
   late final _mentions = MentionPickerController(
     input: _input,
@@ -1590,7 +1587,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
     final tidying = starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
     final failureCard = false;
-    final localMaintenance = false;
     final localIdle = local
         ? ref.watch(
             localRuntimeProvider.select(
@@ -1767,13 +1763,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       _ => _localOfflineStatus(
         starting: starting,
         connecting: connAsync.isLoading,
-        idleLabel: localMaintenance
-            ? l10n.fileSharingEngineLocked
-            : switch (localIdle) {
-                RuntimePhase.notInstalled => l10n.phoneEngineNotInstalled,
-                RuntimePhase.installed => l10n.commonStopped,
-                _ => null,
-              },
+        idleLabel: switch (localIdle) {
+          RuntimePhase.notInstalled => l10n.phoneEngineNotInstalled,
+          RuntimePhase.installed => l10n.commonStopped,
+          _ => null,
+        },
       ),
     };
     final viewport = ChatViewport.of(context);
@@ -2341,13 +2335,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     );
   }
 
-  /// A capsule or a plugin's `insert`: into the composer at the caret as a
-  /// word of its own, focused. Never sent.
-  void _insertText(String text) {
-    _input.value = insertComposerToken(_input.value, text);
-    _focus.requestFocus();
-  }
-
   /// The activity strip: the running turn's trajectory.
   void _openRunningTrajectory(String sessionId) {
     final turn = ref.read(chatProvider(sessionId)).runningTurn?.turn;
@@ -2394,28 +2381,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
     return null;
   }
-}
-
-/// The chat screen's composer, lent to plugin controls and capsules.
-class _ChatComposerHost {
-  _ChatComposerHost(this._state);
-
-  final _ChatScreenState _state;
-
-  @override
-  String? get sessionId => _state.ref.read(currentSessionProvider);
-
-  @override
-  Object get draftOwner => _state._draftScope;
-
-  @override
-  String get draft => _state._input.text;
-
-  @override
-  void insert(String text) => _state._insertText(text);
-
-  @override
-  BuildContext? get context => _state.mounted ? _state.context : null;
 }
 
 /// 低余额横幅的位置:没有要说的时候是零高。

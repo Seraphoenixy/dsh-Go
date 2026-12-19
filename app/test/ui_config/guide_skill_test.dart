@@ -52,9 +52,10 @@ void main() {
       containsAll(['SKILL.md', 'README.md', 'zh/04-phone-control.md', 'en/04-phone-control.md']),
     );
     expect(guide.writeOrder.last.key, 'SKILL.md');
-    expect(guide.skillMd.split('\n').first, '---');
+    final lines = const LineSplitter().convert(guide.skillMd);
+    expect(lines.first, '---');
     expect(isManagedUiSkill(guide.skillMd), isTrue);
-    expect(guide.skillMd, contains('name: $guideSkillName\n'));
+    expect(lines, contains('name: $guideSkillName'));
 
     Set<String> pages(String locale) => {
       for (final path in guide.files.keys)
@@ -91,7 +92,7 @@ void main() {
     // The person deletes the managed line: the folder is theirs from now on.
     final skill = File('${installed().path}/SKILL.md');
     skill.writeAsStringSync(
-      skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), ''),
+      skill.readAsStringSync().replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), ''),
     );
     page.writeAsStringSync('my notes');
     expect(await installUiSkill(root, guide), UiSkillInstallResult.userOwned);
@@ -123,7 +124,7 @@ void main() {
     runtime.setPhase(RuntimePhase.running);
     await until(() => c.read(uiSkillAutoInstallProvider) != null);
     await c.read(uiSkillAutoInstallProvider.notifier).running;
-    for (final name in [uiSkillName, pluginSkillName, guideSkillName]) {
+    for (final name in [uiSkillName, guideSkillName, supportSkillName]) {
       expect(File('${root.path}/root/.dsh/skills/$name/SKILL.md').existsSync(), isTrue, reason: name);
     }
     for (final MapEntry(key: path, value: text) in guide.files.entries) {

@@ -15,8 +15,7 @@ Typing `/model` in the composer opens it too.
 
 ## New chat defaults
 
-<!-- nav: commonSettings,hubSettingsProviders -->
-The top of `Settings › Models` shows **New chat defaults (last choice)**. The model and thinking effort are stored on the current host, not in a second global preference on the phone.
+The current host stores the model and thinking effort for new chats.
 
 - **Last choice** is the default mode. Changing a chat's model or thinking effort makes the host remember that choice for newly created chats.
 - **Fixed default** appears only on engines that support it. Temporary model changes in a chat no longer overwrite these defaults.
@@ -28,9 +27,6 @@ Switching hosts or reconnecting reads that host's defaults again; unsubmitted ch
 
 ## Providers
 
-<!-- nav: commonSettings,hubSettingsProviders -->
-`Settings › Models` · [Open](dshgo://open/models)
-
 Providers come in three groups:
 
 - **Official**: DeepSeek. Tap it to open your account, where you sign in or enter an API key. On a remote host, this only shows whether that host is set up; configure it on that host.
@@ -39,9 +35,6 @@ Providers come in three groups:
 - **Custom**: providers you add, plus ones configured in DSH Web or the engine's config file. Connect to the engine to add one.
 
 ## Add a custom provider
-
-<!-- nav: commonSettings,hubSettingsProviders,engineProviderAdd -->
-`Settings › Models › Add provider`
 
 1. Under **Compatible protocol**, choose OpenAI, Anthropic or Responses, as the service's docs say.
 2. Enter the Base URL and API key. A new provider needs an API key. **Name** is optional; it defaults to the domain in the URL.
@@ -74,7 +67,7 @@ Providers configured in DSH Web can only be viewed or deleted here. Providers fr
 
 ## DeepSeek account and API key
 
-Tap DeepSeek under **Official**, or the account card at the top of Settings ([Open](dshgo://open/account)):
+Tap DeepSeek under **Official**, or the account card at the top of Settings:
 
 - **Sign in with DeepSeek**: sign in with your browser. Needs DSH installed on this phone.
 - **DeepSeek API key**: enter one if you haven't; otherwise **Replace key** or **Clear**. Clearing while this phone's engine is running deletes the engine's key too. If the engine isn't running, the engine keeps its key; remove it in DSH Web's model settings.

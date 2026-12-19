@@ -41,7 +41,6 @@ class TavernInk {
   /// theme is mostly made for a dark page, so a colour too faint to read here
   /// is moved toward black or white until it reads (4.5:1), hue kept.
   factory TavernInk.st(TavernStTheme theme, Color background) {
-    final page = background.toARGB32() & 0xFFFFFF;
     Color? readable(int? rgb) => rgb == null ? null : Color(0xFF000000 | rgb);
     return TavernInk(dialogue: readable(theme.quote), action: readable(theme.italics));
   }

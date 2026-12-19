@@ -1197,7 +1197,6 @@ Map<String, Object?> _cardJson(SocialCard card) {
 SocialCard? _optionalCard(String? encoded) => encoded == null ? null : _readCard(_map(encoded));
 
 SocialCard _readCard(Map<String, dynamic> value) {
-  final island = value['island'] as Map<String, dynamic>?;
   return SocialCard(
     fishId: value['fishId'] as String,
     fishName: value['fishName'] as String,

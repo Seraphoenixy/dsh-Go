@@ -6,17 +6,11 @@ Plugins install on the current host. The top of the page says **Install to: This
 
 ## Plugins page
 
-<!-- nav: commonSettings,hubPlugins -->
-`Settings › Plugins` · [Open](dshgo://open/plugins)
-
 Two tabs: **Installed** and **Plugin market**. Installed shows your plugins and **DSH official** components; some official components need **Get** to install first. Pull down or tap refresh at the top right.
 
 The first time you open the plugin market, **Plugin marketplace risks and disclaimer** comes up: third-party plugins are submitted and maintained by their developers, and being listed or passing automated checks is no official endorsement or guarantee of safety. **I’ve read this. Continue** goes in and is not asked again; **Not now** stays out, and it asks again next time.
 
 ## Install
-
-<!-- nav: commonSettings,hubPlugins,pluginsMarketTitle -->
-`Settings › Plugins › Plugin market`
 
 1. Search in **DSH Go Market** or **Community**, **Sort** by **Default**, **Trending**, **Most installed**, **Most liked**, or **Newest**, or filter by category and **Tags**, then tap a plugin for its description, **DSH Go features**, source, and required DSH version.
 2. Tap the install button at the bottom; it names the target host.
@@ -39,9 +33,6 @@ The HarmonyOS local engine installs plugins from the npm registry only; it can�
 Over DSH Remote, plugins can only be turned on or off. To install or uninstall, tap **Get install command** or **Get uninstall command** and run it on that computer. Plugins can't be installed or uninstalled in Safe mode.
 
 ## Connectors & MCP
-
-<!-- nav: commonSettings,hubPlugins -->
-`Settings › Plugins` · [Open](dshgo://open/plugins)
 
 Open **Connectors & MCP** from the **Installed** tab to view accounts signed in to official connectors (such as Feishu, DingTalk, or Notion) alongside MCP servers running on the current host (connected tool count, connecting, needs authorization, missing credentials, stopped, or failed). Use **More actions** to **Test connection** or **Restart** a server; turning official connectors themselves on or off stays under the **DSH official** plugin group.
 
@@ -83,10 +74,3 @@ When a package appears in both views, the official index's checked, pinned versi
 Before installation or an update, the app compares the declared digest with npm registry metadata. An unavailable or mismatching digest stops the operation before removing an old version. This does not verify the bytes eventually downloaded by the host; that requires host protocol support. Changing host or connection invalidates pending consent. Withdrawn installed versions show a warning.
 
 Share a plugin page from its details (the web landing page also displays install and like counts when available). Opening a shared link leads to the matching details so you can choose the installation host.
-
-The **Official** filter in **DSH Go Market** includes Images and video, with no npm package name to enter. Connect to and select the target Host, then open the card to install.
-
-<!-- nav: commonSettings,mediaSettingsTitle -->
-`Settings › Images and video` · [Open](dshgo://open/media)
-
-When the plugin is missing, this page also offers installation on the current Host. Configure the provider and key on that page afterwards. Over DSH Remote, in Safe mode or when this engine can't install, the page explains why direct installation is unavailable.

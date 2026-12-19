@@ -1,22 +1,12 @@
-import 'dart:io';
-
-import 'package:dsh_client/dsh_client.dart';
-import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/android_features.dart';
-import '../state/artifact_files.dart';
-import '../state/artifacts.dart';
 
 /// No URL entry point: the caller must materialize through its captured Host.
 class MediaVideoChannel {
-  const MediaVideoChannel([this.channel = const MethodChannel('dsh/media_video')]) : _refreshMaterializedPoster = false;
-  const MediaVideoChannel.ohos([this.channel = const MethodChannel('dsh/media_video')])
-    : _refreshMaterializedPoster = true;
-  // The viewer has explicitly materialized this file again. OH refreshes its
-  // poster then; ordinary scrolling and the default channel retain the cache.
-  final bool _refreshMaterializedPoster;
+  const MediaVideoChannel([this.channel = const MethodChannel('dsh/media_video')]);
+  const MediaVideoChannel.ohos([this.channel = const MethodChannel('dsh/media_video')]);
   final MethodChannel channel;
 
   // One decoder request at a time across channel instances. Queued requests
@@ -127,10 +117,6 @@ class MediaVideoState {
 final mediaVideoChannelProvider = Provider<MediaVideoChannel>(
   (ref) => ref.watch(operatingSystemProvider) == 'ohos' ? const MediaVideoChannel.ohos() : const MediaVideoChannel(),
 );
-
-// Keyed by captured ArtifactFiles, not a mutable active-host provider. Bounded
-// per Host snapshot, with weak ownership when that connection is discarded.
-final _posters = Expando<Map<(String, String), Future<ImageProvider?>>>();
 
 /// Playback speeds, in the order a tap steps through them.
 const mediaSpeeds = [1.0, 1.25, 1.5, 2.0, 0.5, 0.75];

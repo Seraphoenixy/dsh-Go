@@ -70,10 +70,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(web.controllers, hasLength(2));
 
-    await tester.tap(find.descendant(of: find.byKey(firstKey), matching: find.text(appL10n.webReopen)));
+    await tester.tap(find.descendant(of: find.byKey(firstKey), matching: find.text(appL10n.commonRetry)));
     await tester.pumpAndSettle();
     expect(web.controllers, hasLength(3));
-    expect(find.text(appL10n.webReopen), findsOneWidget);
+    expect(find.text(appL10n.commonRetry), findsOneWidget);
     final replacement = web.controllers.last;
     expect(replacement.calls.where((c) => c == 'loadHtmlString'), hasLength(1));
     expect(islands.attached.last.id, replacement.webViewIdentifier);
@@ -91,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 2));
     expect(web.controllers, hasLength(3));
-    expect(find.text(appL10n.webReopen), findsNWidgets(2));
+    expect(find.text(appL10n.commonRetry), findsNWidgets(2));
     expect(islands.destroyed, hasLength(3));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));

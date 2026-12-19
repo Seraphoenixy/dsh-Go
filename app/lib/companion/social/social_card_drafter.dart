@@ -33,12 +33,10 @@ class ModelSocialCardDrafter implements SocialCardDrafter {
   @override
   Future<SocialCard> draft({required SocialCard base, required String persona, required int variant}) async {
     final lang = language().trim().toLowerCase().split(RegExp(r'[-_]')).first;
-    final english = lang != 'zh';
     final targetLocale = lang.isEmpty ? AppLocale.en : AppLocale.resolve(Locale(lang), null);
     final name = base.fishName.isEmpty ? AppLocale.lookup(targetLocale).companionDefaultName : base.fishName;
     final fishName = socialVisibleField(socialOutput(name));
     final alias = socialVisibleField(socialOutput(base.ownerAlias).trim());
-    final island = base.island;
     // Identity and attestation fields stay local. Only prose crosses the generator
     // boundary; numeric account names are valid handles.
     final input = jsonEncode({

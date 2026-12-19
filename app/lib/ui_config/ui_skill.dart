@@ -31,18 +31,12 @@ import 'ui_config_state.dart';
 const uiSkillName = 'dsh-go-ui';
 const uiSkillAssetDir = 'assets/skills/dsh-go-ui/';
 
-/// The second skill the app ships: teaches a host's agent to write a small
-/// local native plugin (sdk/plugin-kit/skill, built into
-/// assets/skills/dsh-go-plugin/ by sdk/plugin-kit/scripts/sync-skill.mjs).
-/// Installed and kept current exactly like [uiSkillName], in its own folder.
-const pluginSkillName = 'dsh-go-plugin';
-
-/// The third: the app's own user guide (docs/guide, built into
+/// The app's own user guide (docs/guide, built into
 /// assets/skills/dsh-go-guide/ by tool/guide_sync.py), so the agent can answer
 /// how to use the app. Read-only; installed and kept current the same way.
 const guideSkillName = 'dsh-go-guide';
 
-/// The fourth: troubleshooting and bug-report playbook. Reads the diagnostics
+/// Troubleshooting and bug-report playbook. Reads the diagnostics
 /// snapshot the app writes into the engine (`$DSH_HOME/dsh-app/diagnostics.md`)
 /// and turns a symptom into a redacted environment summary / issue draft.
 const supportSkillName = 'dsh-go-support';
@@ -185,7 +179,6 @@ final uiSkillBundleLoaderProvider = Provider<UiSkillBundleLoader>((ref) => loadU
 final extraSkillLoadersProvider = Provider<List<UiSkillBundleLoader>>((ref) {
   final os = ref.watch(operatingSystemProvider);
   return [
-    () => loadUiSkillBundle(null, pluginSkillName),
     () => loadUiSkillBundle(null, guideSkillName, os),
     () => loadUiSkillBundle(null, supportSkillName),
     // Before the companion skills: iOS and HarmonyOS do not take those, and a

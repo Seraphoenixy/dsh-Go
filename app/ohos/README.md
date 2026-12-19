@@ -9,7 +9,7 @@ DSH_NODE_HEADERS=/path/to/node-v24.22.1/src \
   tooling/ohos/build-hap.sh
 ```
 
-`DSH_OHOS_NATIVE_LIBS` 是 `runtime/ohos/native/build-hap-libs.py` 的输出（见 `runtime/ohos/node/BUILD.md`），只在本次构建放进 `entry/libs/arm64-v8a`，缺任何一个库都直接失败。
+`DSH_OHOS_NATIVE_LIBS` 指向外部提供的 arm64 原生库。本仓库仅在 CI 中生成 Dart AOT 产物，未包含组装 HAP 所需的 Node 运行时构建脚本。
 
 ## 现状
 
@@ -25,10 +25,10 @@ DSH_NODE_HEADERS=/path/to/node-v24.22.1/src \
 
 ## 测试包
 
-Linux 上就能从源码打到装上手机，只有 Dart 产物要借 macOS runner：
+本地打包需要另行提供原生库、运行时和签名材料。
 
-1. 推到 `ohos/**`（或 `claude/harmonyos-ohos`），`.github/workflows/ohos-compile.yml` 编出 `ohos-aot-<sha>`（`arm64-v8a/`、`flutter_assets/`）。
-2. 本机准备原生库（`runtime/ohos/native/build-hap-libs.py`，见 `runtime/ohos/node/BUILD.md`）和运行时（`runtime/ohos/package/compose-runtime.py`，输出 `dsh-runtime-rawfile.zip`）。
+1. `.github/workflows/ohos-compile.yml` 在 macOS 上编译 Dart，上传 `ohos-aot-<sha>`。
+2. 准备与目标系统匹配的 arm64 原生库、运行时和 Node 头文件。
 3. `check-arkts.sh --full --hms-stubs --aot … --native … --runtime … --node-headers …` 打出未签名 HAP，并用 `audit-hap.py` 逐项核对。
 4. `tooling/ohos/device.sh install <hap>` 用仓库外的签名材料（默认 `~/keys/dsh-ohos`，AGC 调试证书和 profile）签名并装到连着的手机；`device.sh log` 取日志。第一次在新手机上装见 `docs/design/harmonyos/first-device.md`。
 

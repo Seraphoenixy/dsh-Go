@@ -272,9 +272,9 @@ void main() {
   });
 
   test('failed extra native transaction does not prevent the next bundled skill', () async {
-    final h = Harness(extras: [() async => bundle(pluginSkillName), () async => bundle(guideSkillName)]);
+    final h = Harness(extras: [() async => bundle(supportSkillName), () async => bundle(guideSkillName)]);
     h.bridge.onRequest = (r) {
-      if (r.name == pluginSkillName) {
+      if (r.name == supportSkillName) {
         r.completion.completeError(PlatformException(code: 'fixture-io'));
       } else {
         r.complete();
@@ -284,7 +284,7 @@ void main() {
       h.runtime.emit(RuntimePhase.running);
       await h.flush();
       await h.running;
-      expect(h.bridge.requests.map((r) => r.name), [uiSkillName, pluginSkillName, guideSkillName]);
+      expect(h.bridge.requests.map((r) => r.name), [uiSkillName, supportSkillName, guideSkillName]);
     } finally {
       h.close();
     }

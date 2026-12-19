@@ -53,7 +53,6 @@ class AllFeaturesPage extends ConsumerWidget {
         ? null
         : ref.watch(sessionsProvider).value?.where((s) => s.sessionId == sessionId).firstOrNull?.projections.title;
 
-    void openWeb(FeatureItem item) {}
     void open(FeatureItem item) {
       if (item.native case final page?) {
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page(sessionId)));

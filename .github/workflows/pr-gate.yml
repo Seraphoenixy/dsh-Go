@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   sweep:
-    if: github.repository == 'ccch1mneyyy/dsh-Go'
+    if: github.repository == 'Seraphoenixy/dsh-Go'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

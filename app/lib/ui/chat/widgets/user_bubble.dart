@@ -5,7 +5,6 @@
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 
-import '../../../state/chat_state.dart';
 import '../../../state/composer_quote.dart' show splitQuote;
 import '../../common/expand_reveal.dart';
 import '../../theme/app_icons.dart';

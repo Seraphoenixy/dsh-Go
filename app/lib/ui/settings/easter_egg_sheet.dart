@@ -613,8 +613,6 @@ class _BadgeSpec {
     required this.title,
     required this.desc,
     required this.hint,
-    this.gilded = false,
-    this.onTapUnlit,
   });
 
   final EasterEggBadgeId id;
@@ -623,8 +621,6 @@ class _BadgeSpec {
   final String title;
   final String desc;
   final String hint;
-  final bool gilded;
-  final VoidCallback? onTapUnlit;
 }
 
 class _BadgeCard extends StatelessWidget {
@@ -642,9 +638,8 @@ class _BadgeCard extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final lit = unlockedAtMs != null;
     final slot = spec.slot % colors.identity.length;
-    final goldFg = dark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
     final badgeBg = lit ? colors.identity[slot] : scheme.surfaceContainerHighest.withValues(alpha: 0.55);
-    final badgeFg = lit ? (spec.gilded ? goldFg : colors.onIdentity[slot]) : colors.textTertiary;
+    final badgeFg = lit ? colors.onIdentity[slot] : colors.textTertiary;
     final cardFill = lit
         ? scheme.surfaceContainerLow.withValues(alpha: dark ? 0.72 : 0.88)
         : scheme.surfaceContainerLowest.withValues(alpha: dark ? 0.36 : 0.55);
@@ -717,7 +712,7 @@ class _BadgeCard extends StatelessWidget {
       color: cardFill,
       shape: shape,
       clipBehavior: Clip.antiAlias,
-      child: !lit && spec.onTapUnlit != null ? InkWell(onTap: spec.onTapUnlit, customBorder: shape, child: row) : row,
+      child: row,
     );
   }
 }

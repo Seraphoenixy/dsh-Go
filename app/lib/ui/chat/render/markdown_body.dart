@@ -969,9 +969,6 @@ class _RevealStreaming extends InheritedWidget {
   /// Finished code blocks by name and content.
   final Map<String, Widget> blocks;
 
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_RevealStreaming>()?.streaming ?? false;
-
   @override
   bool updateShouldNotify(_RevealStreaming oldWidget) => streaming != oldWidget.streaming;
 }

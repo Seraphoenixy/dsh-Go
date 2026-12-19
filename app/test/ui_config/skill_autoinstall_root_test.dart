@@ -1,5 +1,5 @@
 // The app root keeps the skill auto-install alive: once the on-device engine
-// runs, both bundled skills (dsh-go-ui, dsh-go-plugin) land in its skills
+// runs, both bundled skills (dsh-go-ui, dsh-go-guide) land in its skills
 // folder, without any page having to ask for them.
 
 import 'dart:io';
@@ -20,12 +20,12 @@ import 'skill_native_support.dart';
 
 void main() {
   late UiSkillBundle ui;
-  late UiSkillBundle plugin;
+  late UiSkillBundle guide;
   late Directory root;
 
   setUpAll(() async {
     ui = await loadUiSkillBundle(readAssetFromDisk);
-    plugin = await loadUiSkillBundle(readAssetFromDisk, pluginSkillName);
+    guide = await loadUiSkillBundle(readAssetFromDisk, guideSkillName);
   });
 
   setUp(() => root = tempRootfs());
@@ -62,7 +62,7 @@ void main() {
           ),
           uiRootfsResolverProvider.overrideWithValue(() async => root),
           uiSkillBundleLoaderProvider.overrideWithValue(() async => ui),
-          extraSkillLoadersProvider.overrideWithValue([() async => plugin]),
+          extraSkillLoadersProvider.overrideWithValue([() async => guide]),
         ],
       ),
     );
@@ -82,7 +82,7 @@ void main() {
     await settleInstall(tester);
     expect(find.text('home'), findsOneWidget);
     expect(skillMd(uiSkillName).existsSync(), isFalse);
-    expect(skillMd(pluginSkillName).existsSync(), isFalse);
+    expect(skillMd(guideSkillName).existsSync(), isFalse);
 
     runtime.emit(state(RuntimePhase.starting));
     await tester.pump();
@@ -90,22 +90,22 @@ void main() {
     await tester.pump();
     await settleInstall(tester);
     expect(skillMd(uiSkillName).readAsStringSync(), ui.skillMd);
-    expect(skillMd(pluginSkillName).readAsStringSync(), plugin.skillMd);
-    expect(File('${root.path}/root/.dsh/skills/$pluginSkillName/kit/bin/check.mjs').existsSync(), isTrue);
+    expect(skillMd(guideSkillName).readAsStringSync(), guide.skillMd);
+    expect(File('${root.path}/root/.dsh/skills/$guideSkillName/zh/01-chat.md').existsSync(), isTrue);
   });
 
   testWidgets('an engine already running at launch gets them too, and a folder the person took over is left alone', (
     tester,
   ) async {
-    await installUiSkill(root, plugin);
-    final mine = skillMd(pluginSkillName)
+    await installUiSkill(root, guide);
+    final mine = skillMd(guideSkillName)
         .readAsStringSync()
-        .replaceFirst(RegExp(r'^# dsh-go:managed.*\n', multiLine: true), '');
-    skillMd(pluginSkillName).writeAsStringSync('$mine\n我的补充\n');
+        .replaceFirst(RegExp(r'^# dsh-go:managed.*\r?\n', multiLine: true), '');
+    skillMd(guideSkillName).writeAsStringSync('$mine\n我的补充\n');
 
     await pumpRoot(tester, RuntimePhase.running);
     await settleInstall(tester);
     expect(skillMd(uiSkillName).readAsStringSync(), ui.skillMd);
-    expect(skillMd(pluginSkillName).readAsStringSync(), endsWith('我的补充\n'));
+    expect(skillMd(guideSkillName).readAsStringSync(), endsWith('我的补充\n'));
   });
 }

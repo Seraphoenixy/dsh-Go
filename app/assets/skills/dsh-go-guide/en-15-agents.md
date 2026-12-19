@@ -44,9 +44,6 @@ Ask the AI in a chat to form a team and assign work on the task board.
 
 ## Subagent settings
 
-<!-- nav: commonSettings,engineSettingsTitle,engineSubagentTitle -->
-`Settings › Engine parameters › Subagent` · [Open](dshgo://open/subagent-settings)
-
 - **Limits**: set maximum delegation depth and concurrent subagent count.
 - **Model selection**: restrict which models subagents may use (**Keep at least one model**; **Add provider** first if none exist).
 

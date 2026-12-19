@@ -146,7 +146,6 @@ class _JobOutputPageState extends ConsumerState<JobOutputPage> {
   late JobInfo _job = widget.job;
   final _output = JobOutputBuffer();
   bool _stopping = false;
-  Object? _error;
   StreamSubscription<JobFrame>? _sub;
 
   @override
@@ -160,7 +159,6 @@ class _JobOutputPageState extends ConsumerState<JobOutputPage> {
           _onFrame,
           onError: (Object e) {
             debugPrint('Job output failed: $e');
-            if (mounted) setState(() => _error = e);
           },
         );
   }

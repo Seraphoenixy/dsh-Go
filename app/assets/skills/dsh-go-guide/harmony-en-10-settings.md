@@ -11,27 +11,9 @@ Settings are grouped into six areas: AI, Capabilities, Appearance, General, Host
 
 Tap **Search settings** at the top and type a name or everyday phrase in English or Chinese ("dark", "keep alive", "don't ask", "api key"). Renamed settings match their old names too. Tap a result to jump straight to that row; when nothing matches, you can send the question to the AI in a new chat.
 
-## Top card and Whale Island
-
-The top card shows your DeepSeek account or API key and balance; tap it to open your account ([Open](dshgo://open/account)). The bottom line shows the local engine state and opens its page. If no local runtime is installed, you aren't signed in, and a remote host is active, the card shows that host instead.
-
-Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D cabin; see About DSH Go below.
-
-## AI
-
-- **Models** ([Open](dshgo://open/models)): manage providers and default models; see [Models and providers](02-models.md).
-- **Permissions** ([Open](dshgo://open/permission)): control how chats run commands and edit files; see Permissions below.
-- **Personalization** ([Open](dshgo://open/personalization)):
-  - **Personal preferences** (local engine only): standing instructions for new chats; clear and save to remove them.
-  - **Visual replies** (local engine only): on by default, letting the AI reply with charts (line, bar, scatter, radar, gauge, heatmap, Gantt, funnel, waterfall, box plot, candlestick and more), function plots, comparison cards and tappable options, hand you a small calculator, quiz, timer or checklist you can drag and tap that works out results on the spot, or build a small web app you can use right in the chat. Cards fill in while they are written, charts and tables open full screen to zoom, and a long press on a card or chart saves or shares it as a picture or copies its data. Tap **Restart now** after changing it.
-  - **Agent presets** ([Open](dshgo://open/agent-presets)): pick the default working preset for new chats, or create, copy and edit presets. Coding presets such as **Standard mode** and **PTC mode** include `bash`, `run_code` and other command tools; pure persona presets may carry no tools at all.
-
 ## Capabilities
 
 - **System actions** ([Open](dshgo://open/system-actions)): see [System actions](04-phone-control.md).
-- **Web search** ([Open](dshgo://open/web-search)): set the current host's search API key or switch to **New search API**.
-- **Plugins** ([Open](dshgo://open/plugins)): see [Plugins](08-plugins.md); some plugins add rows below.
-- **Images and video** ([Open](dshgo://open/media)): manage the current host's media providers, API keys and default models. Image and video services for the same provider and origin can share one key (consumers are listed in details). Enter the API root URL rather than a full generation endpoint; changing origin or reusing a key across origins asks for confirmation. **Check saved configuration** validates local settings only and does not check keys, balance or model permissions online. If the plugin is missing, tap **Install on this host**; see [Chat](01-chat.md) for usage.
 - **Linux environment** ([Open](dshgo://open/linux)): HarmonyOS only; runs command-line tools such as gh and Python on this phone. For the switch, proxy and usage, see [Engine and remote hosts](03-engine-hosts.md#linux-environment).
 
 ## Appearance
@@ -71,8 +53,7 @@ Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Is
 
 ## Hosts
 
-- **Local engine** ([Open](dshgo://open/engine)) and **Remote host** ([Open](dshgo://open/remote)): see [Engine and remote hosts](03-engine-hosts.md).
-- **Engine parameters** ([Open](dshgo://open/engine-settings)): **Runtime** (**Subagent**, **Agent loop**, **Command execution**) and **Plugins** (**Plugin inventory** and plugin-specific settings).
+- **Local engine** and **Remote host** ([Open](dshgo://open/remote)): see [Engine and remote hosts](03-engine-hosts.md).
 
 ## Help and about
 
@@ -87,9 +68,6 @@ Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Is
   - **Star DSH Go on GitHub** and **Open-source licenses**.
 
 ## Permissions
-
-<!-- nav: commonSettings,featuresPermissions -->
-`Settings › Permissions` · [Open](dshgo://open/permission)
 
 - **Current chat**: shown when a chat is open; changes that chat only.
 - **Default for new chats**: **Read only**, **Workspace write** or **Full access**. Selecting **Full access** asks **Turn on Full access?** first; on the local engine, native new chats and automations run commands and edit files without asking (remote hosts, Web mode, Safe mode and existing chats aren't affected). Switching back leaves already-created chats unchanged.

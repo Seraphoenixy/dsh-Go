@@ -53,7 +53,7 @@ class TeamPage extends ConsumerStatefulWidget {
 
 class _TeamPageState extends ConsumerState<TeamPage> {
   _TeamTab _tab = _TeamTab.members;
-  bool _enabling = false;
+  final bool _enabling = false;
   bool _switching = false;
 
   /// DSH 0.3: team mode for the conversation [leadId] roots.

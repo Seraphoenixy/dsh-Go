@@ -1,7 +1,6 @@
 // The 社区 hub: goldens (light + dark, with and without the forum hook, the
 // group sheet), and its flows — a prompt opens a new conversation with the
-// text in the composer, a group shows its QR code and copies its number, a
-// picked plugin opens the market's install sheet.
+// text in the composer, a group shows its QR code and copies its number.
 //
 //   flutter test --update-goldens test/community/community_page_test.dart
 
@@ -127,9 +126,6 @@ void main() {
     expect(find.text('五个子代理一起写长篇'), findsOneWidget);
     expect(find.text('危险命令先问一句'), findsOneWidget);
     expect(find.text('not-in-the-index'), findsNothing);
-    await tester.tap(find.text('五个子代理一起写长篇'));
-    await tester.pumpAndSettle();
-    expect(find.text('插件详情'), findsOneWidget);
   });
 
   testWidgets('a group: its QR code, 复制群号 and 打开', (tester) async {

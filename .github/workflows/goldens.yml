@@ -6,8 +6,7 @@ on:
       paths:
         description: 'Test files or directories (space-separated; quote paths containing spaces)'
         type: string
-        required: false
-        default: test
+        required: true
 
 permissions:
   contents: read
@@ -80,7 +79,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, shlex, subprocess, sys
-          paths = shlex.split(os.environ['GOLDEN_PATHS']) or ['test']
+          paths = shlex.split(os.environ['GOLDEN_PATHS'])
+          if not paths:
+              sys.exit('Select a golden test file or directory')
           sys.exit(subprocess.call(['flutter', 'test', '--no-pub', '--update-goldens',
                                    '--concurrency=4', '--reporter', 'github', *paths]))
           PY

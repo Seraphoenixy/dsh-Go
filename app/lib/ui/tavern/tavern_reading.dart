@@ -63,15 +63,7 @@ class TavernReading extends ConsumerWidget {
       tavernSettingsProvider.select((s) => (s.textSize, s.lineHeight, s.palette)),
     );
     final st = palette == TavernPalette.st ? ref.watch(tavernStThemeProvider) : null;
-    // A card's colours are made for one page, light or dark: on this one,
-    // each moved toward black or white until it reads, hue kept.
-    final page = Theme.of(context).colorScheme.surface.toARGB32() & 0xFFFFFF;
-    Color readable(Color c) => c;
-    final accent = switch (this.accent) {
-      final own? => readable(own),
-      null => null,
-    };
-    final names = this.names.isEmpty ? this.names : {for (final e in this.names.entries) e.key: readable(e.value)};
+    final accent = this.accent;
     final theme = accent == null ? Theme.of(context) : tavernAccentTheme(Theme.of(context), accent);
     final ink = st == null ? TavernInk.of(palette, theme.brightness) : TavernInk.st(st, theme.colorScheme.surface);
     final read = Theme(

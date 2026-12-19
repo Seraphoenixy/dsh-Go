@@ -6,7 +6,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../companion/social/social_identity.dart';
 import '../update/update_config.dart' show updateRepo;
 import '../workshop/workshop_models.dart';
 import 'easter_egg_state.dart';

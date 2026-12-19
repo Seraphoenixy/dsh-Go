@@ -28,10 +28,8 @@
 
 - Flutter/Dart：使用仓库对应的 Flutter 版本和 App 的 Dart SDK 要求。
 - Android：JDK 17，运行时 ABI 与 APK flavor 匹配。
-- 插件 SDK：Node.js 22.19 或更新版本。SDK 在 `sdk/plugin-kit/` 内使用，尚未发布到 npm。
+- Agent Host 使用 Node.js 22 或更高版本。
 - 鸿蒙：OpenHarmony 公开 SDK（API 26）和 JDK 17 就能在 Linux 上编 ArkTS；Dart 产物由 Actions 在 macOS 上编。详见 [app/ohos/README.md](app/ohos/README.md)。
-
-内置运行时使用 DSH `0.3.0-rc.2`，Android 的 Node.js 为 `24.22.3`。运行时构建和 CI 按 `runtime/build-runtime.sh` 的 `DSH_VERSION` 选择 lock；`runtime/locks/dsh-0.2.1-rc.4/` 和 `runtime/locks/dsh-0.2.2-rc.1/` 保留作旧主机兼容测试基线。
 
 ## 修改范围
 
@@ -50,12 +48,12 @@
 
 [CI](.github/workflows/ci.yml) 会在 PR 和 `main` 上跑这些检查：PR 跑通用检查和改动涉及的部分，合入 `main` 后跑全量，结果看 `CI OK`。CI 不碰真机和真实账号，这部分仍要单独验证。
 
-PR 上的 Flutter 测试按目录打包运行（`app/tool/bundle_tests.py`）：一个目录的测试文件编译一次、共用一个进程，每个文件开始前把共用的状态复位。在包里失败的文件 CI 会单独再跑一次，以单独跑的结果为准；单独能过、在包里不过的文件，CI 会在警告里点名，把它加进 `app/test/bundle_solo.txt`。`main` 上仍然每个文件单独跑。
+PR 和推送共用 `app/tool/ci_tests.py` 选择 Flutter 测试。两组耗时较长的伙伴测试在 CI 中单独分片。
 
 **Flutter 应用：**
 
 ```bash
-(cd app && flutter pub get && flutter analyze && flutter test)
+(cd app && flutter pub get && flutter analyze lib tool integration_test && flutter test test/hive)
 ```
 
 **真机调界面（热重载）：** `tooling/dev-run.sh` 把 debug 包覆盖安装到手机上已有的 release 版，再挂上 Flutter，按 `r` 几秒内生效。它用 `adb install -r` 加 `flutter attach`，不用 `flutter run`，因为后者安装失败时会先卸载，清掉手机上的数据。debug 模式动画偏卡，只用来看布局、尺寸和颜色，判断流畅度要打 release 包。需要 `app/android/key.properties` 和手机上的包同一把 key。
@@ -68,13 +66,11 @@ PR 上的 Flutter 测试按目录打包运行（`app/tool/bundle_tests.py`）：
 (cd packages/dsh_tavern && dart pub get && dart analyze && dart test)
 ```
 
-**插件 SDK：**
+**Agent Host**
 
 ```bash
-(cd sdk/plugin-kit && npm install && npm test)
+node --test runtime/tests/agent-host-*.test.mjs
 ```
-
-SDK 的类型检查需要开发依赖 TypeScript；未安装时，相应测试会跳过。请检查测试输出，不能将跳过写成通过。生成器与同步顺序见 [SDK 维护说明](sdk/plugin-kit/README.md)。
 
 **界面文案：** 修改 `app/lib/l10n/parts/` 的中英文 ARB，再生成并检查：
 
@@ -90,20 +86,13 @@ python3 app/tool/guide_sync.py
 python3 app/tool/guide_sync.py --check
 ```
 
-**插件教学技能：** 修改 `sdk/plugin-kit/skill/` 或 SDK 对应输入，再同步：
-
-```bash
-node sdk/plugin-kit/scripts/sync-skill.mjs
-node sdk/plugin-kit/scripts/sync-skill.mjs --check
-```
-
 **文档卫生检查：** 改动文档、架构地图或源码中的文档链接后运行：
 
 ```bash
 python3 tooling/check_docs_hygiene.py
 ```
 
-**鸿蒙：** 改了 `app/ohos/` 先跑严格 ArkTS 编译；改了 `runtime/ohos/`、引擎补丁或鸿蒙通道，跑全量门禁（输入和结果说明见 [GATES.zh.md](tooling/ohos/GATES.zh.md)）。鸿蒙改动不能改变 Android 的行为和运行时字节。
+**鸿蒙** — 修改 `app/ohos/` 后跑严格 ArkTS 编译。[全量门禁](tooling/ohos/GATES.zh.md) 需要外部运行时输入。鸿蒙改动不能改变 Android 的行为和运行时字节。
 
 ```bash
 JAVA_HOME=/path/to/jdk tooling/ohos/check-arkts.sh --sdk /path/to/ohos-sdk/linux --hms-stubs

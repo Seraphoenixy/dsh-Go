@@ -12,7 +12,6 @@ import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../performance/refresh_rate.dart';
 import '../../../speech/read_aloud.dart';
-import '../../../state/chat_state.dart';
 import '../../../ui_config/ui_config.dart' show UiHideItem, uiHiddenProvider;
 import '../../speech/speech_ui.dart';
 import '../../common/expand_reveal.dart';

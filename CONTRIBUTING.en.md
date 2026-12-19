@@ -28,10 +28,8 @@ Follow [README.md](README.md) to prepare the toolchain and runtime. Ordinary app
 
 - Flutter/Dart: use the repository's Flutter version and the app's Dart SDK requirement.
 - Android: use JDK 17 and match the runtime ABI to the APK flavor.
-- Plugin SDK: use Node.js 22.19 or later. The SDK is used from `sdk/plugin-kit/` and is not published to npm.
+- Agent Host requires Node.js 22 or later.
 - HarmonyOS: the public OpenHarmony SDK (API 26) and JDK 17 compile the ArkTS on Linux; Actions builds the Dart code on macOS. See [app/ohos/README.md](app/ohos/README.md).
-
-The bundled runtime uses DSH `0.3.0-rc.2`, with Node.js `24.22.3` on Android. Runtime builds and CI select the lock from `DSH_VERSION` in `runtime/build-runtime.sh`; `runtime/locks/dsh-0.2.1-rc.4/` and `runtime/locks/dsh-0.2.2-rc.1/` remain as baselines for compatibility tests against older hosts.
 
 ## Keep changes focused
 
@@ -50,12 +48,12 @@ Run these commands from the repository root. Select checks relevant to your chan
 
 [CI](.github/workflows/ci.yml) runs these checks on PRs and `main`: a PR runs the general checks plus what it touches, a push to `main` runs everything, and `CI OK` is the result to read. CI has no devices or real accounts, so verify those separately.
 
-On a PR the Flutter tests run as bundles, one per directory (`app/tool/bundle_tests.py`): a directory's test files are compiled once and share a process, and the shared state is reset before each file. CI runs a file that fails in its bundle once more by itself, and that result is the one that counts; a file that passes alone and fails in its bundle is named in a CI warning, and belongs in `app/test/bundle_solo.txt`. `main` still runs every file by itself.
+PRs and pushes use the same Flutter test selection in `app/tool/ci_tests.py`. CI runs the two longest companion suites separately.
 
 **Flutter app:**
 
 ```bash
-(cd app && flutter pub get && flutter analyze && flutter test)
+(cd app && flutter pub get && flutter analyze lib tool integration_test && flutter test test/hive)
 ```
 
 **UI work on a phone (hot reload):** `tooling/dev-run.sh` installs the debug build over the release build already on the phone, then attaches Flutter, so pressing `r` applies a change within seconds. It uses `adb install -r` and `flutter attach` instead of `flutter run`, because a failed `flutter run` install uninstalls the app first, which erases the phone's data. Animations stutter in debug mode, so use it for layout, sizes and colours, and judge smoothness on a release build. It needs `app/android/key.properties` with the same key as the build on the phone.
@@ -68,13 +66,11 @@ On a PR the Flutter tests run as bundles, one per directory (`app/tool/bundle_te
 (cd packages/dsh_tavern && dart pub get && dart analyze && dart test)
 ```
 
-**Plugin SDK:**
+**Agent Host**
 
 ```bash
-(cd sdk/plugin-kit && npm install && npm test)
+node --test runtime/tests/agent-host-*.test.mjs
 ```
-
-The SDK type check requires its TypeScript development dependency. That test is skipped when TypeScript is not installed. Review the output and distinguish a skip from a pass. See [SDK maintenance](sdk/plugin-kit/README.en.md) for generator and synchronization steps.
 
 **Interface text:** edit the Chinese and English ARB files in `app/lib/l10n/parts/`, then generate and check:
 
@@ -90,20 +86,13 @@ python3 app/tool/guide_sync.py
 python3 app/tool/guide_sync.py --check
 ```
 
-**Plugin authoring skill:** edit `sdk/plugin-kit/skill/` or the relevant SDK inputs, then synchronize:
-
-```bash
-node sdk/plugin-kit/scripts/sync-skill.mjs
-node sdk/plugin-kit/scripts/sync-skill.mjs --check
-```
-
 **Documentation hygiene check:** after editing docs, the architecture map or doc links in code comments, run:
 
 ```bash
 python3 tooling/check_docs_hygiene.py
 ```
 
-**HarmonyOS:** after changing `app/ohos/`, run the strict ArkTS compile; after changing `runtime/ohos/`, an engine patch or a HarmonyOS channel, run the full gate (inputs and results are described in [GATES.zh.md](tooling/ohos/GATES.zh.md)). HarmonyOS changes must not change Android's behavior or runtime bytes.
+**HarmonyOS** — Run the strict ArkTS checks after editing `app/ohos/`. The [full gates](tooling/ohos/GATES.zh.md) require external runtime inputs. Keep Android behavior and runtime bytes unchanged.
 
 ```bash
 JAVA_HOME=/path/to/jdk tooling/ohos/check-arkts.sh --sdk /path/to/ohos-sdk/linux --hms-stubs

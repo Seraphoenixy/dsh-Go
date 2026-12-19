@@ -12,9 +12,6 @@ PiP does not approve tools, disable safe mode or resume a phone task you manuall
 
 ## Linux and Python on iPhone
 
-<!-- nav: commonSettings,hubSettingsEngine -->
-`Settings › Local engine` · [Open](dshgo://open/engine)
-
 On iPhone, find the **Linux environment** section on that page.
 
 Install the optional environment, then restart the local engine. It uses Alpine. Installing the environment does not also install Python, git or rg. Commands have a different available set when Linux is missing or paused; check its actual status first.
@@ -41,9 +38,6 @@ You can add DSH to this phone anytime: tap **Install runtime** on the engine pag
 
 ## This phone's engine
 
-<!-- nav: commonSettings,hubSettingsEngine -->
-`Settings › Local engine` · [Open](dshgo://open/engine)
-
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Start in Safe mode** or viewing logs.
 - **Start when DSH Go opens**: on by default. As long as DSH is installed on this phone, opening the app starts it, even while you use a remote host. Turn it off if you don't need that.
@@ -66,21 +60,9 @@ Before a base-system change, take a full external backup while the engine is sto
 
 ## Workspace index recovery
 
-<!-- nav: commonSettings,hubSettingsEngine,workspaceRecoveryEnable -->
-`Settings › Local engine › Use a recovery workspace index`
-
 If the local workspace index becomes damaged, switch to an isolated recovery index to rescue chats: enabling it restarts the local engine and rebuilds the list from existing folders without deleting the original index, chats, plugins or credentials (old custom names, order and archive state are not carried over, and empty folders may not appear). Tap **Use the original index again** anytime to switch back.
 
 ## Ubuntu directory sharing (Android)
-
-<!-- nav: commonSettings,hubSettingsEngine,fileSharingWorkspaceTitle -->
-`Settings › Local engine › Share workspace directory`
-
-<!-- nav: commonSettings,hubSettingsEngine,fileSharingRootMaintenanceTitle -->
-`Settings › Local engine › Ubuntu rootfs (maintenance mode)`
-
-<!-- nav: commonSettings,hubSettingsEngine,fileSharingOpenFilesTitle -->
-`Settings › Local engine › Open in file manager`
 
 Shown on Android once the local runtime is unpacked. Exposes directories to external SAF file managers (such as MT Manager or Material Files); these folders do not appear over USB (MTP).
 
@@ -90,9 +72,6 @@ Shown on Android once the local runtime is unpacked. Exposes directories to exte
 
 ## Reset the runtime
 
-<!-- nav: commonSettings,hubSettingsEngine,phoneEngineReset -->
-`Settings › Local engine › Reset runtime`
-
 Deletes data on this phone and reinstalls the runtime, to fix a runtime that won't start. In the dialog:
 
 - **Keep interface settings and skills**: on by default.
@@ -101,9 +80,6 @@ Deletes data on this phone and reinstalls the runtime, to fix a runtime that won
 With the defaults, chats, workspaces, plugins and settings are deleted, including custom model providers; the DeepSeek key saved in the app is filled back in. Anything else in the home folder (`/root`) goes too, including files in your workspaces, `AGENTS.md` and data that plugins store themselves, such as memories. The dialog spells out what will go; tap **Delete and reset** and the app reinstalls the runtime. A reset can't be undone, so export chats you need first with `/export` or **Export chat log** in All features.
 
 ## Uninstall the runtime
-
-<!-- nav: commonSettings,hubSettingsEngine,localEnvUninstall -->
-`Settings › Local engine › Uninstall runtime`
 
 Frees up storage. Chats, workspaces, plugins, settings, interface settings and skills on this phone are all deleted, and nothing is reinstalled. To use this phone's engine again, tap **Install runtime** on the same page. If you only need a break, stop the engine and turn off **Start when DSH Go opens**.
 

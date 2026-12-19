@@ -12,9 +12,6 @@ DSH 可以直接运行在这台手机上（本机引擎），也可以运行在�
 
 ## iPhone 的 Linux 与 Python
 
-<!-- nav: commonSettings,hubSettingsEngine -->
-`设置 › 本机引擎` · [打开](dshgo://open/engine)
-
 在 iPhone 上，进入该页的「Linux 环境」小节。
 
 安装可选环境，然后重启本机引擎。它使用 Alpine；安装完成不代表已经装了 Python、git 或 rg。没有安装或环境被暂停时，普通命令的可用范围不同，先查看这一项的实际状态。
@@ -41,9 +38,6 @@ python3 -m pip --version
 
 ## 本机引擎
 
-<!-- nav: commonSettings,hubSettingsEngine -->
-`设置 › 本机引擎` · [打开](dshgo://open/engine)
-
 - **启动**、**停止**、**重启**：停止前会确认；停止和重启都会中断进行中的对话。
 - 启动失败时，页面显示失败原因和对应的修复按钮，如重试、**以安全模式启动**、查看日志。
 - **打开 App 时自动启动**：默认开启。只要装了本机环境，即使在用远程主机，打开 App 时也会启动本机引擎；不需要时关闭。
@@ -66,21 +60,9 @@ python3 -m pip --version
 
 ## 工作区索引救援
 
-<!-- nav: commonSettings,hubSettingsEngine,workspaceRecoveryEnable -->
-`设置 › 本机引擎 › 启用工作区索引救援`
-
 本机工作区索引损坏导致列表异常时，可切换至独立救援索引抢救对话：开启会重启本机引擎并按现存目录重建列表，原索引、对话文件、插件与凭据均不删除（旧工作区名、顺序与归档不会继承，空目录可能不显示）。随时可点**恢复使用原索引**切回原索引。
 
 ## Ubuntu 目录共享（Android）
-
-<!-- nav: commonSettings,hubSettingsEngine,fileSharingWorkspaceTitle -->
-`设置 › 本机引擎 › 开放工作区共享`
-
-<!-- nav: commonSettings,hubSettingsEngine,fileSharingRootMaintenanceTitle -->
-`设置 › 本机引擎 › Ubuntu 根目录（维护模式）`
-
-<!-- nav: commonSettings,hubSettingsEngine,fileSharingOpenFilesTitle -->
-`设置 › 本机引擎 › 在文件管理器中查看`
 
 仅 Android 本机运行环境已解压后显示，通过 Android 存储访问框架（SAF）向外部文件管理器（如 MT 管理器、Material Files）开放目录；电脑 USB（MTP）不会显示这些目录。
 
@@ -90,9 +72,6 @@ python3 -m pip --version
 
 ## 重置运行环境
 
-<!-- nav: commonSettings,hubSettingsEngine,phoneEngineReset -->
-`设置 › 本机引擎 › 重置运行环境`
-
 删除本机数据后重新安装运行环境，用于修复无法启动的环境。确认框里可选：
 
 - **保留界面配置和技能**：默认勾选。
@@ -101,9 +80,6 @@ python3 -m pip --version
 按默认确认，会删除对话、工作区、插件和设置，自定义模型渠道也在其中；App 里保存的 DeepSeek Key 会自动补回。家目录（`/root`）里没有保留的内容也会一起删除，包括工作区里的文件、`AGENTS.md`，以及插件自己存的数据（比如记忆）。确认框会写明这次删除的范围，点**删除并重置**后 App 自动重新安装。重置无法撤销，需要的对话先用 `/export` 或「全部功能」里的**导出对话日志**导出。
 
 ## 卸载运行环境
-
-<!-- nav: commonSettings,hubSettingsEngine,localEnvUninstall -->
-`设置 › 本机引擎 › 卸载运行环境`
 
 释放存储空间。本机的对话、工作区、插件、设置、界面配置和技能都会删除，且不会自动重装。之后想再用本机引擎，在同一页点**安装运行环境**。只是暂时不用时，停止引擎，并关闭**打开 App 时自动启动**。
 

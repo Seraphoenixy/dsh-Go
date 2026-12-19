@@ -14,9 +14,6 @@ You can add DSH to this phone anytime: tap **Install runtime** on the engine pag
 
 ## This phone's engine
 
-<!-- nav: commonSettings,hubSettingsEngine -->
-`Settings › Local engine` · [Open](dshgo://open/engine)
-
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Enter Safe mode**, **Restore configuration** or viewing logs.
 - **Start when DSH Go opens**: on by default. As long as DSH is installed on this phone, opening the app starts it, even while you use a remote host. Turn it off if you don't need that.
@@ -58,15 +55,9 @@ If a host restarted while chats were running, an **After the restart** banner ap
 
 ## Workspace index recovery
 
-<!-- nav: commonSettings,hubSettingsEngine,workspaceRecoveryEnable -->
-`Settings › Local engine › Use a recovery workspace index`
-
 If the local workspace index becomes damaged, switch to an isolated recovery index to rescue chats: enabling it restarts the local engine and rebuilds the list from existing folders without deleting the original index, chats, plugins or credentials (old custom names, order and archive state are not carried over, and empty folders may not appear). Tap **Use the original index again** anytime to switch back.
 
 ## Reset the runtime
-
-<!-- nav: commonSettings,hubSettingsEngine,phoneEngineReset -->
-`Settings › Local engine › Reset runtime`
 
 Deletes data on this phone and reinstalls the runtime, to fix a runtime that won't start. In the dialog:
 
@@ -76,9 +67,6 @@ Deletes data on this phone and reinstalls the runtime, to fix a runtime that won
 With the defaults, chats, workspaces, plugins and settings are deleted, including custom model providers. Anything else in the home folder goes too, including files in your workspaces, `AGENTS.md` and data that plugins store themselves, such as memories. Your host list, app settings and saved keys aren't affected. The dialog spells out what will go; tap **Delete and reset** and the app reopens and finishes the reset as it opens. If it still needs reopening, the engine page says so: tap **Reopen**. The local engine won't start until then. A reset can't be undone, so export chats you need first with `/export` or **Export chat log** in All features.
 
 ## Uninstall the runtime
-
-<!-- nav: commonSettings,hubSettingsEngine,localEnvUninstall -->
-`Settings › Local engine › Uninstall runtime`
 
 Deletes the unpacked runtime and local data. Chats, workspaces, plugins, settings, interface settings and skills on this phone are all deleted, the app reopens, and nothing is reinstalled. The copy of the runtime inside the app package stays; only uninstalling the app frees it. To use this phone's engine again, tap **Install runtime** on the same page. If you only need a break, stop the engine and turn off **Start when DSH Go opens**.
 
