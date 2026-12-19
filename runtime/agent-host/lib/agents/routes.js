@@ -4,6 +4,8 @@
 //   GET  /dsh-go/v1/agent-backends        backends with detection (?lang=en|zh, ?refresh=1, ?only=[...], ?mode=fast, ?wsl=0|1)
 //   GET  /dsh-go/v1/agent-backends/sessions  a backend's saved sessions (?backend=, ?cwd=)
 //   GET  /dsh-go/v1/agent-backends/image     the bytes of an image an event described (?key=, ?id=)
+//   GET  /dsh-go/v1/agent-backends/directories  one host folder level (?path=)
+//   POST /dsh-go/v1/agent-backends/directories  create a folder ({parent, name})
 //   WS   /dsh-go/v1/agent-backends/channel   open/attach sessions, their events, input and decisions
 //
 // Channel frames are JSON. Client requests carry an `id` and get one reply
@@ -18,23 +20,53 @@ import { acceptUpgrade } from '../ws.js';
 import { AgentError } from './hub.js';
 import { agentString as str, createAgentCommands } from './commands.js';
 import { readAgentImage } from './image-bytes.js';
+import { createHostDirectory, listHostDirectory } from './directories.js';
 
 export const AGENTS_ROOT = '/dsh-go/v1/agent-backends';
 export const AGENTS_CHANNEL_PATH = `${AGENTS_ROOT}/channel`;
 const SESSIONS_PATH = `${AGENTS_ROOT}/sessions`;
 const IMAGE_PATH = `${AGENTS_ROOT}/image`;
+const DIRECTORIES_PATH = `${AGENTS_ROOT}/directories`;
 const MAX_MESSAGE = 4 * 1024 * 1024;
-const STATUS = new Map([['bad-request', 400], ['unknown-backend', 404], ['not-live', 404], ['not-found', 404], ['too-large', 413]]);
+const MAX_BODY = 8192;
+const STATUS = new Map([
+  ['bad-request', 400],
+  ['unknown-backend', 404],
+  ['not-live', 404],
+  ['not-found', 404],
+  ['too-large', 413],
+  ['directory-picker/unreadable', 400],
+  ['directory-picker/exists', 409],
+  ['directory-picker/create-failed', 500],
+]);
 
 const SNAPSHOT = Symbol('snapshot');
+
+async function readJsonBody(req) {
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    if ((bytes += buffer.length) > MAX_BODY) throw new AgentError('bad-request', 'request body is too large');
+    chunks.push(buffer);
+  }
+  try {
+    const value = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('not an object');
+    return value;
+  } catch {
+    throw new AgentError('bad-request', 'invalid JSON body');
+  }
+}
 
 export function createAgentRoutes({ send, getHub }) {
   const connections = new Set();
   let disposed = false;
 
   async function handle(req, res, path, url) {
-    if (path !== AGENTS_ROOT && path !== SESSIONS_PATH && path !== IMAGE_PATH) return false;
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    if (path !== AGENTS_ROOT && path !== SESSIONS_PATH && path !== IMAGE_PATH && path !== DIRECTORIES_PATH) return false;
+    const directories = path === DIRECTORIES_PATH;
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !(directories && req.method === 'POST')) {
       send(res, 405, { error: { code: 'method-not-allowed', message: 'method not allowed' } });
       return true;
     }
@@ -69,12 +101,21 @@ export function createAgentRoutes({ send, getHub }) {
           v: 1,
           backends: snapshot.backends,
           live: hub.liveSessions(),
+          directories: true,
           ...(snapshot.wsl ? { wsl: snapshot.wsl } : {}),
         });
       } else if (path === SESSIONS_PATH) {
         const backend = url.searchParams.get('backend') ?? '';
         const sessions = await getHub().sessions(backend, { cwd: url.searchParams.get('cwd') || undefined, locale });
         send(res, 200, { v: 1, sessions });
+      } else if (directories) {
+        if (req.method === 'POST') {
+          const body = await readJsonBody(req);
+          const path = await createHostDirectory(body.parent, body.name);
+          send(res, 200, { v: 1, path });
+        } else {
+          send(res, 200, await listHostDirectory(url.searchParams.get('path') ?? undefined));
+        }
       } else {
         const { ref, bytes } = await readAgentImage(getHub(), url.searchParams.get('key') ?? '', url.searchParams.get('id') ?? '');
         res.writeHead(200, {

@@ -69,12 +69,8 @@ enum SpotCondition {
 /// The settings pages, each with one home: its [SettingsPageMeta.parent].
 enum SettingsPageId {
   hub,
-  models,
   agentChannels,
-  permission,
-  personalization,
   replyPrefs,
-  agentPresets,
   phone,
   phoneAppRules,
   phoneAlwaysAllow,
@@ -84,9 +80,6 @@ enum SettingsPageId {
   phoneUnlocks,
   systemActions,
   linuxEnvironment,
-  webSearch,
-  media,
-  plugins,
   appearance,
   pets,
   interface,
@@ -98,17 +91,10 @@ enum SettingsPageId {
   systemAccess,
   privacy,
   sharedLinks,
-  engine,
   remote,
-  engineParams,
-  subagent,
-  agentLoop,
-  shell,
-  pluginInventory,
   allFeatures,
   diagnostics,
   about,
-  account,
 }
 
 /// One engine setting a spot anchors: the field [key] in any of [namespaces]
@@ -363,16 +349,6 @@ abstract final class SettingsIndex {
   }
 }
 
-/// A plugin's own settings form on 引擎设置: known only once the host says
-/// which plugins it has, so not in the table (search adds them from the
-/// engine's settings). [title] in each language, as search matches both.
-SettingSpot pluginFormSpot(String ns, String Function(L10n l10n) title) => SettingSpot(
-  '$pluginFormPrefix$ns',
-  page: SettingsPageId.engineParams,
-  title: title,
-  condition: SpotCondition.engineField,
-);
-
 /// The id prefix of [pluginFormSpot]s.
 const pluginFormPrefix = 'plugin:';
 
@@ -388,15 +364,6 @@ String _help(L10n l) => l.hubGroupHelp;
 
 final _pages = <SettingsPageMeta>[
   SettingsPageMeta(SettingsPageId.hub, title: (l) => l.commonSettings, parent: null, links: const ['settings']),
-  // AI
-  SettingsPageMeta(
-    SettingsPageId.models,
-    title: (l) => l.hubSettingsProviders,
-    group: _ai,
-    keywords: (l) => l.searchKwModels,
-    freq: Freq.medium,
-    links: const ['models'],
-  ),
   // Agents' official sign-in or a channel (ModelChannelsPage); reached from
   // the Agents row and search, no row of its own on the hub.
   SettingsPageMeta(
@@ -407,33 +374,11 @@ final _pages = <SettingsPageMeta>[
     row: false,
   ),
   SettingsPageMeta(
-    SettingsPageId.permission,
-    title: (l) => l.featuresPermissions,
-    group: _ai,
-    keywords: (l) => l.searchKwPermission,
-    freq: Freq.medium,
-    links: const ['permission'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.personalization,
-    title: (l) => l.hubPersonalization,
-    group: _ai,
-    keywords: (l) => l.searchKwPersonalization,
-    links: const ['personalization'],
-  ),
-  SettingsPageMeta(
     SettingsPageId.replyPrefs,
     title: (l) => l.hubSettingsPreferences,
-    parent: SettingsPageId.personalization,
+    parent: null,
     keywords: (l) => l.searchKwReplyPrefs,
     condition: SpotCondition.localHost,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.agentPresets,
-    title: (l) => l.featuresAgentPresets,
-    parent: SettingsPageId.personalization,
-    keywords: (l) => l.searchKwAgentPresets,
-    links: const ['agent-presets'],
   ),
   // 能力
   SettingsPageMeta(
@@ -503,30 +448,6 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwPhoneUnlock,
     // The overlay's 「已解除限制」 tag opens it through this link.
     links: const ['phone-unlocks'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.webSearch,
-    title: (l) => l.engineSearchTitle,
-    group: _abilities,
-    keywords: (l) => l.searchKwWebSearch,
-    freq: Freq.medium,
-    links: const ['web-search'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.media,
-    title: (l) => l.mediaSettingsTitle,
-    group: _abilities,
-    keywords: (l) => l.searchKwMediaGeneration,
-    freq: Freq.medium,
-    links: const ['media'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.plugins,
-    title: (l) => l.hubPlugins,
-    group: _abilities,
-    keywords: (l) => l.searchKwPlugins,
-    freq: Freq.medium,
-    links: const ['plugins'],
   ),
   // 外观
   SettingsPageMeta(
@@ -619,55 +540,12 @@ final _pages = <SettingsPageMeta>[
   ),
   // 主机
   SettingsPageMeta(
-    SettingsPageId.engine,
-    title: (l) => l.hubSettingsEngine,
-    group: _hosts,
-    keywords: (l) => l.searchKwEngine,
-    freq: Freq.medium,
-    links: const ['engine'],
-  ),
-  SettingsPageMeta(
     SettingsPageId.remote,
     title: (l) => l.commonRemoteHost,
     group: _hosts,
     keywords: (l) => l.searchKwRemote,
     freq: Freq.medium,
     links: const ['remote'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.engineParams,
-    title: (l) => l.engineSettingsTitle,
-    group: _hosts,
-    keywords: (l) => l.searchKwEngineParams,
-    links: const ['engine-settings'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.subagent,
-    title: (l) => l.engineSubagentTitle,
-    parent: SettingsPageId.engineParams,
-    keywords: (l) => l.searchKwSubagent,
-    links: const ['subagent-settings'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.agentLoop,
-    title: (l) => l.engineAgentLoopTitle,
-    parent: SettingsPageId.engineParams,
-    keywords: (l) => l.searchKwAgentLoop,
-    links: const ['agent-loop'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.shell,
-    title: (l) => l.engineShellTitle,
-    parent: SettingsPageId.engineParams,
-    keywords: (l) => l.searchKwShell,
-    links: const ['shell-settings'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.pluginInventory,
-    title: (l) => l.engineSettingsPluginInventory,
-    parent: SettingsPageId.engineParams,
-    keywords: (l) => l.searchKwPluginInventory,
-    links: const ['plugin-inventory'],
   ),
   SettingsPageMeta(
     SettingsPageId.allFeatures,
@@ -690,14 +568,6 @@ final _pages = <SettingsPageMeta>[
     group: _help,
     keywords: (l) => l.searchKwAbout,
     links: const ['about'],
-  ),
-  // The overview card.
-  SettingsPageMeta(
-    SettingsPageId.account,
-    title: (l) => l.engineAccountTitle,
-    keywords: (l) => l.searchKwAccount,
-    freq: Freq.medium,
-    links: const ['account'],
   ),
 ];
 
@@ -756,56 +626,6 @@ abstract final class Spots {
     keywords: (l) => l.searchKwAgents,
   );
 
-  // 模型.
-  static final addProvider = SettingSpot(
-    'add-provider',
-    page: SettingsPageId.models,
-    title: (l) => l.engineProviderAdd,
-    keywords: (l) => l.searchKwAddProvider,
-  );
-
-  // 权限.
-  static final permissionCurrent = SettingSpot(
-    'permission-current',
-    page: SettingsPageId.permission,
-    title: (l) => l.featuresCurrentChat,
-    keywords: (l) => l.searchKwPermissionCurrent,
-    condition: SpotCondition.openChat,
-  );
-  static final permissionDefault = SettingSpot(
-    'permission-default',
-    page: SettingsPageId.permission,
-    title: (l) => l.featuresNewChatDefault,
-    keywords: (l) => l.searchKwPermissionDefault,
-    freq: Freq.medium,
-    link: 'permission-default',
-  );
-  static final phoneFiles = SettingSpot(
-    'phone-files',
-    page: SettingsPageId.permission,
-    title: (l) => l.hubSettingsPhoneFiles,
-    keywords: (l) => l.searchKwPhoneFiles,
-    link: 'phone-files',
-    condition: SpotCondition.localHost,
-    androidOnly: true,
-  );
-  static final permissionPhoneConfirm = SettingSpot(
-    'permission-phone-confirm',
-    page: SettingsPageId.permission,
-    title: (l) => l.hubPermissionPhoneConfirm,
-    keywords: (l) => l.searchKwPhoneConfirmEntry,
-    androidOnly: true,
-  );
-
-  // 个性化.
-  static final visualReplies = SettingSpot(
-    'visual-replies',
-    page: SettingsPageId.personalization,
-    title: (l) => l.hubSettingsVisualReplies,
-    keywords: (l) => l.searchKwVisualReplies,
-    condition: SpotCondition.localHost,
-  );
-
   // 手机操控.
   static final phoneA11yRestore = SettingSpot(
     'phone-a11y-restore',
@@ -857,24 +677,6 @@ abstract final class Spots {
     title: (l) => l.phoneBackgroundGuideTitle,
     keywords: (l) => l.searchKwPhoneBackgroundGuide,
     condition: SpotCondition.phoneControlOn,
-  );
-
-  // 插件 (its 插件市场 tab; the page opens on its first tab).
-  static final pluginsMarket = SettingSpot(
-    'plugins-market',
-    page: SettingsPageId.plugins,
-    title: (l) => l.pluginsMarketTitle,
-    keywords: (l) => l.searchKwPluginsMarket,
-  );
-
-  // 联网搜索 (drawn from the engine's schema).
-  static final webSearchKey = SettingSpot(
-    'web-search-key',
-    page: SettingsPageId.webSearch,
-    title: (l) => l.searchApiKey,
-    keywords: (l) => l.searchKwWebSearchKey,
-    field: const SpotField(['web-search-deepseek', 'web-deepseek-api'], 'apiKey'),
-    condition: SpotCondition.engineField,
   );
 
   // 主题.
@@ -1226,70 +1028,6 @@ abstract final class Spots {
     condition: SpotCondition.engineField,
   );
 
-  // 本机引擎.
-  static final autoStart = SettingSpot(
-    'auto-start',
-    page: SettingsPageId.engine,
-    title: (l) => l.phoneEngineAutoStart,
-    keywords: (l) => l.searchKwAutoStart,
-  );
-  static final autoSafe = SettingSpot(
-    'auto-safe',
-    page: SettingsPageId.engine,
-    title: (l) => l.phoneSafeAutoSettings,
-    keywords: (l) => l.searchKwAutoSafe,
-    androidOnly: true,
-  );
-  static final safeMode = SettingSpot(
-    'safe-mode',
-    page: SettingsPageId.engine,
-    title: (l) => l.phoneSafeStartSettings,
-    altTitle: (l) => l.phoneSafeLeave,
-    keywords: (l) => l.searchKwSafeMode,
-    iosLacks: true,
-  );
-  static final workspaceRecovery = SettingSpot(
-    'workspace-recovery',
-    page: SettingsPageId.engine,
-    title: (l) => l.workspaceRecoveryEnable,
-    altTitle: (l) => l.workspaceRecoveryDisable,
-    keywords: (l) => l.searchKwWorkspaceRecovery,
-  );
-  static final workspaceShare = SettingSpot(
-    'saf-workspace-share',
-    page: SettingsPageId.engine,
-    title: (l) => l.fileSharingWorkspaceTitle,
-    keywords: (l) => l.searchKwWorkspaceShare,
-    androidOnly: true,
-  );
-  static final rootMaintenance = SettingSpot(
-    'saf-root-maintenance',
-    page: SettingsPageId.engine,
-    title: (l) => l.fileSharingRootMaintenanceTitle,
-    keywords: (l) => l.searchKwRootMaintenance,
-    androidOnly: true,
-  );
-  static final openDocumentsUi = SettingSpot(
-    'saf-open-documents-ui',
-    page: SettingsPageId.engine,
-    title: (l) => l.fileSharingOpenFilesTitle,
-    keywords: (l) => l.searchKwOpenDocumentsUi,
-    androidOnly: true,
-  );
-  static final engineReset = SettingSpot(
-    'engine-reset',
-    page: SettingsPageId.engine,
-    title: (l) => l.phoneEngineReset,
-    keywords: (l) => l.searchKwEngineReset,
-  );
-  static final engineUninstall = SettingSpot(
-    'engine-uninstall',
-    page: SettingsPageId.engine,
-    title: (l) => l.localEnvUninstall,
-    keywords: (l) => l.searchKwEngineUninstall,
-    ohosKeywords: (l) => l.harmonyKwEngineUninstall,
-  );
-
   // 远程主机.
   static final pairComputer = SettingSpot(
     'pair-computer',
@@ -1322,32 +1060,6 @@ abstract final class Spots {
     page: SettingsPageId.remote,
     title: (l) => l.remoteCompactHistory,
     keywords: (l) => l.searchKwRemoteCompactHistory,
-  );
-
-  // 引擎参数 and its pages (drawn from the engine's schema).
-  static final subagentDepth = SettingSpot(
-    'subagent-depth',
-    page: SettingsPageId.subagent,
-    title: (l) => l.engineSubagentMaxDepth,
-    keywords: (l) => l.searchKwSubagentDepth,
-    field: const SpotField(['subagent'], 'maxDepth'),
-    condition: SpotCondition.engineField,
-  );
-  static final parallelCalls = SettingSpot(
-    'parallel-calls',
-    page: SettingsPageId.agentLoop,
-    title: (l) => l.engineAgentMaxParallelCalls,
-    keywords: (l) => l.searchKwParallelCalls,
-    field: const SpotField(['agent-loop'], 'maxParallelToolCalls'),
-    condition: SpotCondition.engineField,
-  );
-  static final commandTimeout = SettingSpot(
-    'command-timeout',
-    page: SettingsPageId.shell,
-    title: (l) => l.engineFieldCommandTimeout,
-    keywords: (l) => l.searchKwCommandTimeout,
-    field: const SpotField(['bash-sandbox', 'pwsh-sandbox'], 'timeoutMs'),
-    condition: SpotCondition.engineField,
   );
 
   // 关于 dsh-go.
@@ -1390,12 +1102,6 @@ final _rows = <SettingSpot>[
   Spots.askAi,
   Spots.community,
   Spots.agents,
-  Spots.addProvider,
-  Spots.permissionCurrent,
-  Spots.permissionDefault,
-  Spots.phoneFiles,
-  Spots.permissionPhoneConfirm,
-  Spots.visualReplies,
   Spots.phoneA11yRestore,
   Spots.phoneConfirm,
   Spots.phoneAutoCollapse,
@@ -1403,8 +1109,6 @@ final _rows = <SettingSpot>[
   Spots.phoneSystemIsland,
   Spots.phoneReturn,
   Spots.phoneBackgroundGuide,
-  Spots.pluginsMarket,
-  Spots.webSearchKey,
   Spots.darkMode,
   Spots.accent,
   Spots.tileStyle,
@@ -1455,23 +1159,11 @@ final _rows = <SettingSpot>[
   Spots.shareConfig,
   Spots.usageStats,
   Spots.chatLogUpload,
-  Spots.autoStart,
-  Spots.autoSafe,
-  Spots.safeMode,
-  Spots.workspaceRecovery,
-  Spots.workspaceShare,
-  Spots.rootMaintenance,
-  Spots.openDocumentsUi,
-  Spots.engineReset,
-  Spots.engineUninstall,
   Spots.pairComputer,
   Spots.addSshHost,
   Spots.remoteAutoConnect,
   Spots.remoteCompactHistory,
   Spots.remoteSessionBackup,
-  Spots.subagentDepth,
-  Spots.parallelCalls,
-  Spots.commandTimeout,
   Spots.version,
   Spots.updateCheck,
   Spots.updateAuto,

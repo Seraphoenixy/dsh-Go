@@ -10,7 +10,6 @@ import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'bot_avatar.dart';
 
 /// Edits one text in a sheet; the new text, or null when closed.
 Future<String?> showTextEditSheet(
@@ -195,7 +194,7 @@ class _BotPickerSheetState extends State<_BotPickerSheet> {
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               child: Row(
                                 children: [
-                                  BotAvatar(bot: bot, size: 32),
+                                  CircleAvatar(radius: 16, child: Text(bot.name.isEmpty ? '?' : bot.name[0])),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Text(

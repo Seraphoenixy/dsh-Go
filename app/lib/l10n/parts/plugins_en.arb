@@ -27,8 +27,6 @@
   "pluginsNamespaceAccountModel": "DeepSeek account model",
   "pluginsNamespaceCustomModels": "Custom model service",
   "pluginsNamespaceNetwork": "Internet access",
-  "pluginsNamespaceWebSearch": "Web search",
-  "pluginsNamespaceSearchApi": "Web search API",
   "pluginsNamespaceCommands": "Command execution",
   "pluginsNamespacePermissions": "Permissions",
   "pluginsNamespaceChatLog": "Chat log",

@@ -42,7 +42,6 @@ import '../../state/agent_settings_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/quick_panel_state.dart';
 import '../../state/session_search.dart' show folderLabel;
-import '../../state/workspaces_state.dart';
 import '../agents/agent_widgets.dart' show AgentRow;
 import '../chat/agent/agent_cards.dart' show AgentPlanWell;
 import '../chat/agent/agent_handoff_sheet.dart';
@@ -630,11 +629,11 @@ class _Basics extends ConsumerWidget {
     final l10n = context.l10n;
     final caps = view.capabilities;
     final transcript = view.transcript;
-    // A new chat starts in the drawer's workspace when one is picked.
+    // A new chat starts in the agent's chosen folder (or the Host default).
     final cwd = [
       transcript.cwd,
       view.session?.cwd,
-      if (!started) ref.watch(selectedWorkspaceProvider)?.path,
+      if (!started) ref.watch(agentNewChatCwdProvider),
     ].firstWhere((c) => c?.isNotEmpty ?? false, orElse: () => null);
     final workspace = folderLabel(cwd);
     final connection = ref.watch(activeConnectionProvider).value;

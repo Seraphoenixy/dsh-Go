@@ -45,7 +45,6 @@ import '../common/status_chip.dart';
 import '../common/tool_glyph.dart';
 import '../features/feature_format.dart' show formatWhen;
 import '../features/jobs_page.dart' show JobCards;
-import '../plugins/seats/session_plugins_tab.dart';
 import '../shell/adaptive/adaptive_layout.dart' show DetailPresentation;
 import '../shell/adaptive/detail_panel_keys.dart';
 import '../shell/adaptive/detail_sheet.dart';
@@ -182,7 +181,7 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
     // Asked for, or the chat has jobs; a tab remembered from another chat is neither.
     _jobs =
         widget.initialTab == SessionTab.jobs || (ref.read(jobsProvider(widget.sessionId)).value?.isNotEmpty ?? false);
-    final plugins = !ref.read(sessionPluginPlanProvider(widget.sessionId)).isEmpty;
+    const plugins = false;
     _tabs = _tabsWith(plugins: plugins);
     _controller = TabController(
       length: _tabs.length,
@@ -313,7 +312,7 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
     }
     _syncTabs(
       jobs: ref.watch(jobsProvider(widget.sessionId).select((jobs) => jobs.value?.isNotEmpty ?? false)),
-      plugins: !ref.watch(sessionPluginPlanProvider(widget.sessionId)).isEmpty,
+      plugins: false,
     );
     // A turn picked to read in the chat: a page or a sheet over the chat steps
     // back for it (the list lands while the page leaves); beside it, it stays.

@@ -20,8 +20,6 @@
   "pluginsNamespaceAccountModel": "Modelo de cuenta DeepSeek",
   "pluginsNamespaceCustomModels": "Servicio de modelos personalizado",
   "pluginsNamespaceNetwork": "Acceso a internet",
-  "pluginsNamespaceWebSearch": "Búsqueda web",
-  "pluginsNamespaceSearchApi": "API de búsqueda web",
   "pluginsNamespaceCommands": "Ejecución de comandos",
   "pluginsNamespacePermissions": "Permisos",
   "pluginsNamespaceChatLog": "Registro de chats",

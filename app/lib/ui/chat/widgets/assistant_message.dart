@@ -19,8 +19,6 @@ import '../../common/expand_reveal.dart';
 import '../../common/typing_indicator.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../dsh_ui/dsh_ui.dart';
-import '../../plugins/native/message_plugin_menu.dart';
 import '../../share/share_entry.dart' show shareReply;
 import '../render/markdown_body.dart';
 import 'message_actions.dart';
@@ -253,13 +251,6 @@ class _AssistantMessageState extends State<AssistantMessage> {
               onMore: () => _menu(text),
               onTap: widget.onTap,
               live: streaming,
-              extraActions: (selected, clearSelection) => nativeSelectionToolbarItems(
-                context,
-                resolveMessageId: (ref, sessionId) =>
-                    ref.read(chatProvider(sessionId).notifier).replyMessageId(widget.item),
-                selected: selected,
-                clearSelection: clearSelection,
-              ),
               child: textAfterThinking ? _FirstTextIn(child: _markdown(text, streaming)) : _markdown(text, streaming),
             ),
           ),
@@ -276,11 +267,11 @@ class _AssistantMessageState extends State<AssistantMessage> {
                   builder: (context, ref, _) => ReplyActionRow(
                     // Copy / share carry a one-line summary of each visual
                     // reply, never its raw JSON.
-                    text: () => dshUiPlainText(text),
+                    text: () => text,
                     onBranch: widget.onBranch,
                     branching: widget.branching,
                     onShare: () => shareReply(context, widget.item),
-                    onReadAloud: isDesktop ? null : () => readAloudReply(context, widget.item.key, dshUiPlainText(text)),
+                    onReadAloud: isDesktop ? null : () => readAloudReply(context, widget.item.key, text),
                     reading: ref.watch(readAloudProvider.select((s) => s.phaseOf(widget.item.key))),
                     onRegenerate: widget.onRegenerate,
                     regenerating: widget.regenerating,
@@ -386,15 +377,13 @@ class _AssistantMessageState extends State<AssistantMessage> {
   }
 
   Future<void> _menu(String markdown) async {
-    final text = dshUiPlainText(markdown);
+    final text = markdown;
     final onBranch = widget.onBranch;
     final onRegenerate = widget.onRegenerate;
     final onQuote = widget.onQuote;
     final action = await showMessageMenu(
       context,
       text: text,
-      // Plugins' items for this reply, under each plugin's name.
-      extra: nativeMessageMenuGroups(context, widget.item, text: markdown),
       actions: [
         MessageAction.copy,
         MessageAction.selectText,

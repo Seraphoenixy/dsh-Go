@@ -375,7 +375,7 @@ class _CustomCard extends StatelessWidget {
             ListPageRow(
               icon: AppIcons.add,
               iconColor: writable ? Theme.of(context).colorScheme.primary : null,
-              spot: Spots.addProvider,
+              title: l10n.engineProviderAdd,
               subtitle: providers.isEmpty ? l10n.engineProvidersCompatibleHint : null,
               chevron: false,
               onTap: writable ? onAdd : null,

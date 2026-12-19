@@ -70,9 +70,6 @@ import '../../usage/usage_stats.dart';
 import '../../state/artifacts.dart' show sessionArtifactsProvider;
 import '../chat/chat_screen.dart';
 import '../chat/artifact_preview.dart' show PreviewHost;
-import '../chat/dsh_ui/dsh_ui_block.dart' show dshUiReplyChip;
-import '../chat/dsh_ui/dsh_ui_reply.dart' show dshUiStateFor;
-import '../chat/dsh_ui/dsh_ui_scope.dart';
 import '../chat/model_sheet.dart';
 import '../chat/render/markdown_image.dart' show MarkdownImageScope;
 import '../chat/voice/voice_controller.dart';
@@ -2708,7 +2705,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       _assistantPage = null;
       _assistantReturnToApp = false;
       _bubble = null;
-      _myLine = dshUiReplyChip(raw) ?? raw.trim();
+      _myLine = raw.trim();
       _lookupResults = const [];
       _notesResults = const [];
       _mapResults = const [];
@@ -3147,23 +3144,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
               // Its turn: images as they were then, though a later turn
               // wrote the same path again.
               final turn = companionLogTurnOf(chat.turns, seq: seq, rowKey: reply?.rowKey);
-              var body = child;
-              if (reply != null && entry.tool == null) {
-                // A view of hers answered here is a line said in her room.
-                body = DshUiScope(
-                  sessionId: id,
-                  messageId: reply.id,
-                  state: dshUiStateFor(
-                    items: chat.items,
-                    messageId: reply.id,
-                    running: chat.running,
-                    pending: [for (final p in chat.pending) p.text],
-                  ),
-                  onReply: _submitLine,
-                  onAskResend: _submitLine,
-                  child: body,
-                );
-              }
+              final body = child;
               if (turn == null) return body;
               final known = ref.exists(sessionsProvider) ? ref.read(sessionsProvider).value : null;
               final cwd = controller.header?.cwd ?? known?.where((session) => session.sessionId == id).firstOrNull?.cwd;

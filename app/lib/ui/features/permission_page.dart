@@ -201,7 +201,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
         if (ref.watch(activeHostProvider).isLocal)
           MergeSemantics(
             child: ListPageRow(
-              spot: Spots.phoneFiles,
+              title: l10n.hubSettingsPhoneFiles,
               subtitle: l10n.hubSettingsPhoneFilesHint,
               onTap: () {
                 Feel.toggle(!phoneFiles);
@@ -212,7 +212,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
           ),
         // The control itself stays on 手机操控: this opens it at that row.
         ListPageRow(
-          spot: Spots.permissionPhoneConfirm,
+          title: l10n.hubPermissionPhoneConfirm,
           value: confirm?.label,
           onTap: () => unawaited(openSpot(context, Spots.phoneConfirm)),
         ),
@@ -238,7 +238,6 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
           if (widget.sessionId != null && !value.invalidDefault) ...[
             ListPageCard(
               title: l10n.featuresCurrentChat,
-              spot: Spots.permissionCurrent,
               children: options(value.options, value.current, (v) => unawaited(_setCurrent(v))),
             ),
             if (value.current == 'custom') FeatureNote(l10n.featuresPermissionCustomHint),
@@ -256,7 +255,6 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
           else
             ListPageCard(
               title: l10n.featuresNewChatDefault,
-              spot: Spots.permissionDefault,
               children: options(
                 value.defaultOptions ?? value.options.where((o) => o.value != 'auto').toList(),
                 forced ? 'danger-full-access' : value.hostDefault,

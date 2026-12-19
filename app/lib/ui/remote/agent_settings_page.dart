@@ -32,7 +32,6 @@ import '../../state/agent_backend_state.dart';
 import '../../state/agent_install_state.dart';
 import '../../state/agent_settings_state.dart';
 import '../../state/model_channels_state.dart';
-import '../bots/bots_page.dart' show BotTag;
 import '../chat/agent/agent_mark.dart';
 import '../chat/agent/agent_mode_sheet.dart' show agentModeSubtitle;
 import '../chat/agent/agent_model_sheet.dart' show agentShortModel;
@@ -227,7 +226,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
         trailing: !backend.installed || backend.isChecking || showBrokenCard
             ? null
             : current
-            ? BotTag(l10n.agentsInUse)
+            ? Text(l10n.agentsInUse)
             : FilledButton.tonal(
                 style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                 onPressed: () => unawaited(_use(context, backend)),

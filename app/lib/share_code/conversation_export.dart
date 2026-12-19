@@ -10,7 +10,6 @@ import 'package:dsh_client/dsh_client.dart';
 import '../l10n/l10n.dart';
 import '../state/app_notes.dart';
 import '../state/chat_state.dart' show CommandNotice;
-import '../ui/chat/dsh_ui/dsh_ui_model.dart' show dshUiPlainText;
 import '../ui/chat/tool_view.dart';
 import 'conversation_redact.dart';
 import 'conversation_share.dart';
@@ -206,9 +205,7 @@ class ConversationExport {
           if (start == null) continue;
           final model = item.model ?? span?.model;
           if (model != null) lastModel = model;
-          final plain = item.text.contains('dsh-ui')
-              ? markdownWithoutImages(redactText(dshUiPlainText(item.text)))
-              : null;
+          final String? plain = null;
           timed.add((
             seq: seq,
             at: start,

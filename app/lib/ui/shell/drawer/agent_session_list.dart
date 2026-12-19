@@ -13,7 +13,7 @@ import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
 import '../../../state/hosts_state.dart';
 import '../../../state/session_search.dart' show folderLabel;
-import '../../../state/workspaces_state.dart';
+import '../../../state/agent_folder_state.dart';
 import '../../common/empty_view.dart';
 import '../../common/pressable.dart';
 import '../../common/status_dot.dart';
@@ -289,7 +289,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final backend = ref.watch(activeAgentBackendProvider)!;
-    final cwd = ref.watch(selectedWorkspaceProvider)?.path;
+    final cwd = ref.watch(agentFolderPrefsProvider.select((p) => p.selected));
     final label = ref.watch(
       agentBackendsProvider.select((s) => s.value?.backends.where((b) => b.id == backend).firstOrNull?.label),
     );

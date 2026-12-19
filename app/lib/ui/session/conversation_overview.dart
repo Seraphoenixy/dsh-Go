@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../plugins/native/native_state.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/agents_state.dart' show selectSubagent, subagentLineageProvider, subagentParentProvider;
 import '../../state/chat_state.dart';
@@ -41,7 +40,6 @@ import '../common/page_hero.dart' show HeroStat;
 import '../common/think_glyph.dart';
 import '../features/feature_format.dart' show agentPresetName, permissionName;
 import '../features/jobs_page.dart' show JobRow, openJobOutput;
-import '../plugins/native/native_taps.dart' show runNativeAction;
 import '../shell/adaptive/adaptive_layout.dart' show DetailPresentation;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -699,15 +697,6 @@ class _Basics extends ConsumerWidget {
                 ? '${schedules.length}'
                 : l10n.viewScheduleNext(scheduleStamp(next, ref.read(scheduleClockProvider)())),
             onTap: () => unawaited(showHeaderSchedules(context, sessionId: sessionId, tasks: schedules)),
-          ),
-        // What plugins can do to this conversation, each signed with whose it is.
-        for (final action in ref.watch(nativeSessionActionsProvider))
-          setting(
-            key: ValueKey('overview-action|${action.package}|${action.id}'),
-            icon: action.icon ?? AppIcons.plugin,
-            title: action.label,
-            value: ref.watch(nativePluginTitleProvider(action.package)),
-            onTap: () => runNativeAction(context, ref, action, scope: DshGoScope(sessionId: sessionId)),
           ),
       ],
     );

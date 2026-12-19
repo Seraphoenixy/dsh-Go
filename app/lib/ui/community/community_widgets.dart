@@ -17,7 +17,6 @@ import '../common/app_sheet.dart';
 import '../common/fluid_bits.dart';
 import '../common/list_page_row.dart';
 import '../plugins/engagement_widgets.dart';
-import '../plugins/plugin_detail_sheet.dart' show showMarketPluginSheet;
 import '../plugins/plugin_widgets.dart';
 import '../settings/settings_widgets.dart' show SettingsTile;
 import '../share/qr_code.dart';
@@ -103,7 +102,7 @@ class CommunityPluginRow extends ConsumerWidget {
     final liked = ref.watch(marketEngagementProvider.select((e) => e.isLiked(target)));
     final title = entry?.title(locale) ?? pick.name;
     final subtitle = pick.note ?? entry?.summary(locale) ?? plugin?.author;
-    void open() => unawaited(showMarketPluginSheet(context, entry!));
+    void open() {}
     final trailing = PluginInstallButton(
       status: plugin == null ? MarketInstallStatus.notInstalled : marketInstallStatus(plugin, bundles),
       job: job,

@@ -23,27 +23,22 @@ import '../../state/hive_state.dart' show hiveAcrossBridgeProvider;
 import '../../state/quick_panel_state.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
-import '../bots/bot_alerts.dart';
 import '../common/fluid_bits.dart' show FluidFadeIn;
 import '../chat/agent_chat_screen.dart';
 import '../chat/chat_screen.dart';
 import '../chat/composer_toast.dart' show composerToastGap;
 import '../companion/social/social_invite_host.dart';
-import '../engine/engine_screen.dart';
-import '../engine/reset_outcome.dart';
 import '../features/all_features_page.dart';
 import '../forum/forum_link_host.dart';
 import '../notify/background_net_host.dart';
 import '../notify/background_pause_host.dart';
 import '../notify/chat_alert_host.dart';
 import '../notify/voice_model_host.dart';
-import '../plugins/plugins_screen.dart';
 import '../pets/pet_settings_page.dart';
 import '../phone/phone_stop_watcher.dart';
 import '../phone/system_actions_host.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/remote_screen.dart';
-import '../safe_mode/safe_mode_notice_listener.dart';
 import '../session/agent_conversation_panel.dart' show AgentDetailPanel;
 import '../session/session_detail_page.dart';
 import '../settings/search/settings_search_page.dart';
@@ -54,7 +49,6 @@ import '../star/star_prompt_host.dart';
 import '../theme/theme.dart';
 import '../update/update_launch_check.dart';
 import '../wallpaper/wallpaper_backdrop.dart';
-import '../web/dsh_web_launcher.dart';
 import 'adaptive/adaptive_layout.dart';
 import 'adaptive/adaptive_rail.dart';
 import 'adaptive/adaptive_scaffold.dart';
@@ -244,18 +238,13 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
 
   void _openDestination(DrawerDestination destination) {
     final page = switch (destination) {
-      // The active host's DSH Web, as every other 网页版 entry opens it.
-      DrawerDestination.web => null,
+      DrawerDestination.web || DrawerDestination.plugins || DrawerDestination.engine => null,
       DrawerDestination.remote => const RemoteScreen(),
-      DrawerDestination.plugins => const PluginsScreen(),
-      DrawerDestination.engine => const EngineScreen(),
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),
       DrawerDestination.features => const AllFeaturesPage(),
     };
-    if (page == null) {
-      openDshWeb(context, ref);
-    } else {
+    if (page != null) {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     }
     // Close once the new page covers us, so "back" lands on the chat.
@@ -309,12 +298,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       const BackgroundNetHost()
     else ...[
       const BackgroundPauseHost(),
-      if (ref.watch(operatingSystemProvider) == 'ohos') ...[
-        // 系统操作: its session and a handoff's prompt (draws nothing here).
-        const SystemActionsHost(),
-        // How a reset asked for before the app reopened came out (draws nothing).
-        const ResetReceiptHost(),
-      ],
+      if (ref.watch(operatingSystemProvider) == 'ohos') const SystemActionsHost(),
     ],
     // Daily update check + install resume (draws nothing).
     const UpdateLaunchCheck(),
@@ -334,8 +318,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     SystemEntryHost(onReveal: _revealChat),
     // Forum links (sign-in return, topics): registers them with the router.
     const ForumLinkHost(),
-    // DS Bot: keeps its feed and notifications alive with the shell.
-    const BotAlertsHost(),
   ];
 
   @override
@@ -371,8 +353,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // skip mobile-only MediaQuery / adaptive-layout / drawer watches so resizing
     // the desktop window never rebuilds HomeShell or its chat subtree.
     if (desktop) {
-      return SafeModeNoticeListener(
-        child: PhoneStopWatcher(
+      return PhoneStopWatcher(
           child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: dshSystemOverlay(Theme.of(context).brightness),
             child: WallpaperBackdrop(
@@ -397,8 +378,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
               ),
             ),
           ),
-        ),
-      );
+        );
     }
 
     final width = _drawerWidth(context);
@@ -425,8 +405,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
         if (mounted) _quickPanel.value = 0;
       });
     }
-    return SafeModeNoticeListener(
-      child: PhoneStopWatcher(
+    return PhoneStopWatcher(
         child: ListenableBuilder(
           listenable: _openSignals,
           builder: (context, child) => PopScope(
@@ -555,8 +534,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
 

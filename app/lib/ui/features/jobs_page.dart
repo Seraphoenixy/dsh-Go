@@ -16,7 +16,6 @@ import '../chat/render/ansi_text.dart' show stripAnsi;
 import '../common/app_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/status_dot.dart';
-import '../engine/log_view.dart' show TerminalCard;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -248,18 +247,7 @@ class _JobOutputPageState extends ConsumerState<JobOutputPage> {
           hasScrollBody: true,
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.paddingOf(context).bottom + 16),
-            child: TerminalCard(
-              title: l10n.featuresOutput,
-              command: _job.label,
-              lines: lines,
-              countLabel: _output.trimmed ? l10n.featuresJobRecentLines(JobOutputBuffer.maxLines) : null,
-              shareSubject: l10n.featuresJobOutputSubject,
-              emptyText: _error != null
-                  ? l10n.featuresJobOutputReadFailed
-                  : _job.live
-                  ? l10n.featuresJobOutputWaiting
-                  : l10n.featuresJobOutputEmpty,
-            ),
+            child: SelectableText(lines.join('\n')),
           ),
         ),
       ],

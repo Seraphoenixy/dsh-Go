@@ -13,7 +13,6 @@ import 'package:flutter/services.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/bots_state.dart';
-import '../chat/dsh_ui/dsh_ui.dart';
 import '../chat/render/markdown_body.dart';
 import '../chat/widgets/chat_card.dart';
 import '../chat/widgets/message_actions.dart';
@@ -27,9 +26,7 @@ import '../common/status_dot.dart';
 import '../common/typing_indicator.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'bot_avatar.dart';
 import 'bot_format.dart';
-import 'bots_page.dart' show BotTag;
 
 // ── Header ───────────────────────────────────────────────────────────────────
 
@@ -550,7 +547,7 @@ class BotReplyText extends StatelessWidget {
   final ValueChanged<String>? onQuote;
 
   Future<void> _menu(BuildContext context) async {
-    final plain = dshUiPlainText(text);
+    final plain = text;
     final action = await showMessageMenu(
       context,
       text: plain,
@@ -629,7 +626,7 @@ class GroupMessage extends StatelessWidget {
     final dsh = DshColors.of(context);
     final name = bot?.name ?? item.name ?? 'Bot';
     final color = bot?.ink ?? item.color ?? dsBotDefaultColor(item.botId ?? name);
-    final avatar = bot == null ? BotMonogram(name: name, color: color, size: face) : BotAvatar(bot: bot!, size: face);
+    final avatar = CircleAvatar(radius: face / 2, child: Text(name.isEmpty ? '?' : name[0]));
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -644,12 +641,11 @@ class GroupMessage extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: botNameInk(context, color),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                if (admin) ...[const SizedBox(width: 6), BotTag(l10n.botsAdmin)],
+                if (admin) ...[const SizedBox(width: 6), Text(l10n.botsAdmin, style: theme.textTheme.labelSmall)],
                 if (item.time != null) ...[
                   const SizedBox(width: 6),
                   Text(
@@ -698,7 +694,7 @@ class BotTypingLine extends StatelessWidget {
     final dsh = DshColors.of(context);
     return Row(
       children: [
-        BotAvatar(bot: bot, size: GroupMessage.face, working: true),
+        CircleAvatar(radius: GroupMessage.face / 2, child: Text(bot.name.isEmpty ? '?' : bot.name[0])),
         const SizedBox(width: GroupMessage.gap),
         Flexible(
           child: Text(
@@ -726,7 +722,6 @@ class BotUserMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (dshUiReplyChip(text) case final label?) return DshUiReplyChip(label: label, pending: pending);
     final l10n = context.l10n;
     final shown = images > 0 && text.isEmpty ? l10n.botsImagePlaceholder : text;
     return Align(

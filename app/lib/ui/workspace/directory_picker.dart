@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/local_paths.dart';
 import '../../state/connection_state.dart';
+import '../../state/host_directory_source.dart';
 import '../../state/hosts_state.dart' show HostKind;
 import '../../state/sessions_state.dart' show localWorkspaceDir;
 import '../../state/settings_state.dart';
@@ -39,6 +40,8 @@ Future<String?> showDirectoryPicker(
   BuildContext context, {
   String? title,
   String? confirmLabel,
+  HostDirectorySource? source,
+  List<String>? recent,
   void Function(ModalRoute<Object?> route, Route<dynamic>? nextRoute)? onRouteChanged,
 }) {
   final l10n = context.l10n;
@@ -49,6 +52,8 @@ Future<String?> showDirectoryPicker(
     builder: (_) => DirectoryLocationsSheet(
       title: title ?? l10n.remoteDirectoryPickerTitle,
       confirmLabel: confirmLabel ?? l10n.remoteDirectoryChoose,
+      source: source,
+      recent: recent,
       onRouteChanged: onRouteChanged,
     ),
   );
@@ -106,10 +111,19 @@ List<DirectoryShortcut> directoryShortcuts({required bool local, required bool p
 /// The picker's first step (a sheet): places to start, recent places,
 /// 「输入路径」.
 class DirectoryLocationsSheet extends ConsumerWidget {
-  const DirectoryLocationsSheet({super.key, required this.title, required this.confirmLabel, this.onRouteChanged});
+  const DirectoryLocationsSheet({
+    super.key,
+    required this.title,
+    required this.confirmLabel,
+    this.source,
+    this.recent,
+    this.onRouteChanged,
+  });
 
   final String title;
   final String confirmLabel;
+  final HostDirectorySource? source;
+  final List<String>? recent;
   final void Function(ModalRoute<Object?> route, Route<dynamic>? nextRoute)? onRouteChanged;
 
   @override
@@ -118,19 +132,30 @@ class DirectoryLocationsSheet extends ConsumerWidget {
     final conn = ref.watch(activeConnectionProvider).value;
     final local = conn?.isLocal ?? true;
     final phoneStorage = ref.watch(settingsProvider.select((s) => s.phoneStorage));
-    final recent = ref.watch(workspacePrefsProvider.select((p) => p.recent));
+    final hostSource = source ?? dshHostDirectorySource(conn);
+    final storedRecent = ref.watch(workspacePrefsProvider.select((p) => p.recent));
+    final List<String> recentPaths = [
+      ...?recent,
+      if (recent == null) ...storedRecent,
+    ];
     final shortcuts = directoryShortcuts(local: local, phoneStorage: phoneStorage, workingDir: conn?.workingDirectory);
-    final canBrowse = conn?.client.canBrowseDirectories ?? false;
+    final canBrowse = hostSource?.canBrowse ?? false;
     final known = {for (final s in shortcuts) ?s.path};
     final places = [
-      for (final p in recent)
+      for (final p in recentPaths)
         if (!known.contains(p)) p,
     ];
 
     Future<void> browse(String? path) async {
       final navigator = Navigator.of(context);
       final route = _DirectoryPickerRoute<String>(
-        builder: (_) => DirectoryBrowserPage(start: path, confirmLabel: confirmLabel, onRouteChanged: onRouteChanged),
+        builder: (_) => DirectoryBrowserPage(
+          start: path,
+          confirmLabel: confirmLabel,
+          source: hostSource,
+          local: local,
+          onRouteChanged: onRouteChanged,
+        ),
         onRouteChanged: onRouteChanged,
       );
       onRouteChanged?.call(route, null);
@@ -161,7 +186,7 @@ class DirectoryLocationsSheet extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SheetTitleBar(title),
-              if (conn == null)
+              if (conn == null && source == null)
                 const FeatureOffline()
               else ...[
                 if (canBrowse)
@@ -288,11 +313,24 @@ String levelTitle(DirectoryLevel level, {required bool local}) {
 /// The full-page browser: one level of the host's folders at a time.
 /// Pops with the chosen folder's path.
 class DirectoryBrowserPage extends ConsumerStatefulWidget {
-  const DirectoryBrowserPage({super.key, this.start, this.confirmLabel, this.onRouteChanged});
+  const DirectoryBrowserPage({
+    super.key,
+    this.start,
+    this.confirmLabel,
+    this.source,
+    this.local,
+    this.onRouteChanged,
+  });
 
   /// Folder to open first; null opens the host's home folder.
   final String? start;
   final String? confirmLabel;
+
+  /// Folder source; null uses the active connection's DSH directoryPicker.
+  final HostDirectorySource? source;
+
+  /// Local-host display; null reads the active connection.
+  final bool? local;
   final void Function(ModalRoute<Object?> route, Route<dynamic>? nextRoute)? onRouteChanged;
 
   @override
@@ -301,7 +339,9 @@ class DirectoryBrowserPage extends ConsumerStatefulWidget {
 
 class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
   DirectoryLevel? _level;
-  DshClient? _levelOwner;
+  HostDirectorySource? _levelOwner;
+  HostDirectorySource? _source;
+  HostConnection? _sourceConnection;
   Object? _error;
   bool _busy = false;
   bool _showHidden = false;
@@ -309,7 +349,15 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
   /// Folders walked through, for 「返回」 one level at a time.
   final List<String> _history = [];
 
-  DshClient? get _client => ref.read(activeConnectionProvider).value?.client;
+  HostDirectorySource? _resolveSource() {
+    if (widget.source case final fixed?) return fixed;
+    final connection = ref.read(activeConnectionProvider).value;
+    if (!identical(connection, _sourceConnection)) {
+      _sourceConnection = connection;
+      _source = dshHostDirectorySource(connection);
+    }
+    return _source;
+  }
 
   @override
   void initState() {
@@ -321,17 +369,17 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
 
   /// Lists [path]; keeps the current level on screen until it arrives.
   Future<void> _open(String? path, {bool record = true}) async {
-    final client = _client;
-    if (client == null) return setState(() => _error = const DshTransportException('not connected'));
+    final source = _resolveSource();
+    if (source == null) return setState(() => _error = const DshTransportException('not connected'));
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final level = await client.browseDirectory(path);
+      final level = await source.list(path);
       if (!mounted) return;
       setState(() {
         if (record && _level != null && _level!.path != level.path) _history.add(_level!.path);
         _level = level;
-        _levelOwner = client;
+        _levelOwner = source;
         _error = null;
         _showHidden = false;
       });
@@ -355,22 +403,23 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
 
   Future<void> _newFolder() async {
     final level = _level;
-    final client = _levelOwner;
-    if (level == null || client == null || _busy) return;
-    final local = ref.read(activeConnectionProvider).value?.isLocal ?? true;
+    final source = _levelOwner;
+    if (level == null || source == null || _busy) return;
+    final local = widget.local ?? ref.read(activeConnectionProvider).value?.isLocal ?? true;
     final name = await askFolderName(
       context,
       parentName: levelTitle(level, local: local),
       onRouteChanged: widget.onRouteChanged,
     );
-    if (name == null || !mounted || _client != client) return;
+    if (name == null || !mounted || _resolveSource() != source) return;
     setState(() => _busy = true);
     final String created;
     try {
-      created = await client.createDirectory(level.path, name);
+      created = await source.createDirectory(level.path, name);
     } catch (e) {
-      if (!mounted || _client != client) return;
-      final unsupported = client.isOptionalEndpointAbsent(e, 'directoryPicker/createDirectory');
+      if (!mounted || _resolveSource() != source) return;
+      final unsupported = source is DshHostDirectorySource &&
+          source.client.isOptionalEndpointAbsent(e, 'directoryPicker/createDirectory');
       _toast(
         unsupported
             ? context.l10n.remoteWorkspaceErrUnsupported
@@ -380,23 +429,24 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (mounted && _client == client) await _open(created);
+    if (mounted && _resolveSource() == source) await _open(created);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final conn = ref.watch(activeConnectionProvider).value;
-    final local = conn?.isLocal ?? true;
+    final local = widget.local ?? conn?.isLocal ?? true;
+    final source = _resolveSource();
     final level = _level;
     final title = level == null ? l10n.remoteDirectoryPickerTitle : levelTitle(level, local: local);
     final confirmLabel = widget.confirmLabel ?? l10n.remoteDirectoryChoose;
     final canCreate =
-        conn != null &&
+        source != null &&
         level != null &&
-        conn.client == _levelOwner &&
-        conn.client.canCreateDirectories &&
-        (conn.kind != HostKind.relay || level.canCreateDirectory);
+        source == _levelOwner &&
+        source.canCreate &&
+        (source is AgentHostDirectorySource || conn?.kind != HostKind.relay || level.canCreateDirectory);
 
     final Widget body;
     if (level == null && _error != null) {

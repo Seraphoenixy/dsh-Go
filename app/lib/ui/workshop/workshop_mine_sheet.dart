@@ -25,7 +25,7 @@ import '../common/brief_notice.dart';
 import '../common/empty_view.dart';
 import '../common/list_page_row.dart';
 import '../common/status_chip.dart';
-import '../plugins/plugin_detail_sheet.dart' show PluginHero;
+import '../common/hero_stats.dart' show PluginHero;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'workshop_mine_reason_field.dart';

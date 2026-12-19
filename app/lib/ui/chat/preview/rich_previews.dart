@@ -280,7 +280,15 @@ class _WebPreviewState extends ConsumerState<_WebPreview> {
             Positioned.fill(
               child: ColoredBox(
                 color: theme.colorScheme.surface,
-                child: RendererGone(label: l10n.viewPageClosed, onReopen: _reopen),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(l10n.viewPageClosed),
+                      TextButton(onPressed: _reopen, child: Text(l10n.commonRetry)),
+                    ],
+                  ),
+                ),
               ),
             ),
           // A hairline under the bar, as a browser shows a page coming in.
@@ -896,7 +904,8 @@ class _VideoPreviewState extends ConsumerState<_VideoPreview> {
     if (_resolved case final artifact?) {
       return MediaVideoViewerPage(
         sessionId: widget.sessionId,
-        item: MediaItem(path: artifact.path, bytes: artifact.bytes),
+        path: artifact.path,
+        name: artifact.name,
         files: _files,
         video: ref.read(mediaVideoChannelProvider),
         gallery: ref.read(mediaChannelProvider),

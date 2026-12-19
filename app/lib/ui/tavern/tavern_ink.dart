@@ -11,7 +11,6 @@ import 'package:gpt_markdown/gpt_markdown.dart' show InlinePattern;
 import '../../l10n/l10n.dart';
 import '../../tavern/tavern_settings.dart';
 import '../../tavern/tavern_st_theme.dart';
-import '../chat/dsh_ui/dsh_ui_model.dart' show dshUiReadableColor;
 
 /// The colours for one set and brightness; null leaves that part as it is.
 @immutable
@@ -43,7 +42,7 @@ class TavernInk {
   /// is moved toward black or white until it reads (4.5:1), hue kept.
   factory TavernInk.st(TavernStTheme theme, Color background) {
     final page = background.toARGB32() & 0xFFFFFF;
-    Color? readable(int? rgb) => rgb == null ? null : Color(0xFF000000 | dshUiReadableColor(rgb, page));
+    Color? readable(int? rgb) => rgb == null ? null : Color(0xFF000000 | rgb);
     return TavernInk(dialogue: readable(theme.quote), action: readable(theme.italics));
   }
 }

@@ -20,8 +20,6 @@
   "pluginsNamespaceAccountModel": "DeepSeek アカウントモデル",
   "pluginsNamespaceCustomModels": "カスタムモデルサービス",
   "pluginsNamespaceNetwork": "インターネット接続",
-  "pluginsNamespaceWebSearch": "Web 検索",
-  "pluginsNamespaceSearchApi": "Web 検索 API",
   "pluginsNamespaceCommands": "コマンド実行",
   "pluginsNamespacePermissions": "権限",
   "pluginsNamespaceChatLog": "チャットログ",

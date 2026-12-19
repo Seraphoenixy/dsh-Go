@@ -26,7 +26,6 @@ import '../diagnostics/secret_mask.dart';
 import '../feel/feel.dart';
 import '../l10n/host_text.dart';
 import '../l10n/l10n.dart';
-import '../media/media_format.dart' show chatTitleShown;
 import '../state/hosts_state.dart';
 import '../state/turn_failure_text.dart';
 
@@ -159,7 +158,7 @@ String get untitledSession => appL10n.commonUntitledChat;
 String alertTitle(String? title) {
   final t = title == null ? null : _masked(title).trim();
   // A generation request's header stays out, as in the drawer.
-  return t == null || t.isEmpty ? untitledSession : chatTitleShown(t);
+  return t == null || t.isEmpty ? untitledSession : t;
 }
 
 /// Keys and tokens masked as in the chat (the first eight characters stay), in a few dots.

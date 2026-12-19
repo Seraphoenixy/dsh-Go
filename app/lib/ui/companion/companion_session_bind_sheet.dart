@@ -12,7 +12,6 @@ import '../../companion/companion_state.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
-import '../chat/media/media_format.dart' show chatTitleShown;
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../settings/settings_widgets.dart';
@@ -37,7 +36,7 @@ class CompanionBindCandidate {
 
   String displayTitle(L10n l10n) {
     final trimmed = title?.trim();
-    return trimmed == null || trimmed.isEmpty ? l10n.commonUntitledChat : chatTitleShown(trimmed);
+    return trimmed == null || trimmed.isEmpty ? l10n.commonUntitledChat : trimmed;
   }
 }
 

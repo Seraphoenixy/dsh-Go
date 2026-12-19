@@ -22,9 +22,6 @@ Map<String, String> get namespaceTitles => <String, String>{
   'action-cards': appL10n.engineActionCards,
   'bash-sandbox': appL10n.engineShellTitle,
   'pwsh-sandbox': appL10n.engineShellTitle,
-  'web': appL10n.engineSearchTitle,
-  'web-search-deepseek': appL10n.engineSearchTitle,
-  'web-deepseek-api': appL10n.engineSearchTitle,
   'session-log-deepseek': appL10n.engineChatLogTitle,
   'cot-translation': appL10n.engineThinkingTranslationTitle,
   'plugin-market': appL10n.enginePluginIndexesTitle,
@@ -46,8 +43,6 @@ Map<String, FieldCopy> get _shell => <String, FieldCopy>{
   'graceMs': FieldCopy(label: appL10n.engineFieldGracePeriod, unit: FieldUnit.milliseconds),
   'cwd': FieldCopy(label: appL10n.engineFieldDefaultCwd, placeholder: appL10n.engineFieldFollowChat),
 };
-
-const _apiKey = FieldCopy(label: 'API Key');
 
 /// Copy by namespace, then by dotted field path.
 Map<String, Map<String, FieldCopy>> get namespaceCopy => <String, Map<String, FieldCopy>>{
@@ -77,32 +72,6 @@ Map<String, Map<String, FieldCopy>> get namespaceCopy => <String, Map<String, Fi
   },
   'bash-sandbox': _shell,
   'pwsh-sandbox': _shell,
-  'web': {
-    'searchProvider': FieldCopy(label: appL10n.engineFieldSearchProvider),
-    'fetchProvider': FieldCopy(label: appL10n.engineFieldFetchProvider),
-  },
-  'web-search-deepseek': {
-    'apiKey': _apiKey,
-    'baseURL': FieldCopy(label: appL10n.engineFieldBaseUrl, placeholder: appL10n.commonDefault),
-    'maxUses': FieldCopy(
-      label: appL10n.engineSearchMaxUses,
-      suffix: appL10n.engineFieldTimesUnit,
-      countUnit: FieldCountUnit.uses,
-    ),
-    'model': FieldCopy(label: appL10n.engineSearchHelperModel),
-    'apiVersion': FieldCopy(label: appL10n.engineFieldApiVersion),
-    'maxTokens': FieldCopy(label: appL10n.engineFieldMaxTokens, unit: FieldUnit.tokens),
-  },
-  'web-deepseek-api': {
-    'apiKey': _apiKey,
-    'baseURL': FieldCopy(label: appL10n.engineFieldBaseUrl, placeholder: appL10n.commonDefault),
-    'count': FieldCopy(
-      label: appL10n.engineSearchResultsPerSearch,
-      suffix: appL10n.engineFieldResultsUnit,
-      countUnit: FieldCountUnit.results,
-    ),
-    'sendOriginalQuestion': FieldCopy(label: appL10n.engineSearchSendOriginalQuestion),
-  },
   'session-log-deepseek': {'enabled': FieldCopy(label: appL10n.engineChatLogUpload)},
   'cot-translation': {
     'provider': FieldCopy(

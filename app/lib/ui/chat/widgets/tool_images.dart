@@ -31,8 +31,7 @@ final class ToolImageRef {
   String get dedupeKey => attachment != null ? 'a:${attachment!.attachmentId}' : 'p:$path';
 }
 
-/// Collects authoritative images from succeeded tools in call order, skipping
-/// generated-media calls (`dsh-go/media`, already surfaced as `MediaCard`) and
+/// Collects authoritative images from succeeded tools in call order,
 /// deduplicating repeated attachment ids or paths.
 ///
 /// Inspects `resultParts` directly without parsing tool arguments except for
@@ -42,7 +41,6 @@ List<ToolImageRef> collectToolImageRefs(Iterable<ToolChatItem> tools) {
   final seen = <String>{};
   for (final tool in tools) {
     if (tool.status != ToolStatus.succeeded) continue;
-    if (toolMedia(tool) != null) continue;
     var hadAttachment = false;
     for (final part in tool.resultParts) {
       if (part is! ImagePart) continue;

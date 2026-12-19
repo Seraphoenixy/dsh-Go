@@ -16,7 +16,6 @@ import '../../shell/page_frame.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../../web/web_view_guard.dart';
-import '../../web/web_view_page.dart' show RendererGone;
 
 /// Where Mermaid is fetched from, in order: npmmirror first (reachable in
 /// mainland China), then jsDelivr and unpkg.
@@ -218,7 +217,15 @@ class _MermaidPreviewPageState extends State<MermaidPreviewPage> {
                       Positioned.fill(
                         child: ColoredBox(
                           color: theme.colorScheme.surface,
-                          child: RendererGone(label: l10n.chatChartClosed, onReopen: _reopen),
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(l10n.chatChartClosed),
+                                TextButton(onPressed: _reopen, child: Text(l10n.commonRetry)),
+                              ],
+                            ),
+                          ),
                         ),
                       )
                     else if (!_ready)

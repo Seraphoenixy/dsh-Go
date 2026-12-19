@@ -24,6 +24,10 @@ Claude、Codex、agy、pi 这些外部 Agent 由一个 **Agent 主机**（hub）
 5. **更新不打断干活。** 新版放在旧版旁边，等没有回合在跑再切换；新版起不来就自动退回。
 6. **装不装、自启不自启由用户定。** 默认都是关。
 
+## 工作目录与 DSH 工作区
+
+外部 Agent 的工作目录由 agent-host 自己提供，不依赖 DSH 工作区注册表：`GET /dsh-go/v1/agent-backends/directories?path=` 列出主机目录，`POST` 新建文件夹。App 按主机保存所选路径与最近目录（`AgentFolderPrefs`）；未选择时使用主机默认目录。DSH 工作区仅管理 DSH 会话，不属于外部 Agent 的目录状态。
+
 ## 目录
 
 ```text

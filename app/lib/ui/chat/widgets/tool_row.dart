@@ -15,13 +15,11 @@ import '../../common/smooth_size.dart';
 import '../../common/text_shimmer.dart';
 import '../../common/tool_glyph.dart';
 import '../../fx/orbs/thinking_orb.dart';
-import '../../plugins/view/plugin_view.dart' show DshUiParsed, PluginToolCard;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../render/code_block.dart';
 import '../render/diff_view.dart';
 import '../render/long_text.dart';
-import '../media/media_card.dart';
 import '../tool_view.dart';
 import '../turn_summary.dart';
 import 'approval_card.dart';
@@ -115,8 +113,7 @@ class _ToolRowState extends State<ToolRow> {
 
   ToolView get view => _view = ToolView.of(widget.item, _view);
 
-  bool _expandedFor(ToolView v) =>
-      _toggled ?? (widget.card == ToolCardPlacement.inline && (v.pluginView is DshUiParsed || v.media != null));
+  bool _expandedFor(ToolView v) => _toggled ?? false;
 
   void _tapHeader() => _onHeaderTap?.call();
 
@@ -126,19 +123,7 @@ class _ToolRowState extends State<ToolRow> {
     // 一轮折叠后:只露卡片本身,工具行收在过程里。
     if (widget.card == ToolCardPlacement.cardOnly) {
       if (v.questionReplies.isNotEmpty) return QuestionReplyCard(replies: v.questionReplies);
-      if (v.media case final media?) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: MediaCard(meta: media),
-        );
-      }
-      return switch (v.pluginView) {
-        final DshUiParsed parse => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: PluginToolCard(parse: parse, fallback: const SizedBox.shrink(), details: false),
-        ),
-        _ => const SizedBox.shrink(),
-      };
+      return const SizedBox.shrink();
     }
     final expanded = _expandedFor(v);
     final request = widget.item.pendingApproval;
@@ -152,9 +137,7 @@ class _ToolRowState extends State<ToolRow> {
     };
     final l10n = context.l10n;
     final blocked = v.sandboxBlocked;
-    final title = expanded && widget.card == ToolCardPlacement.inline && v.pluginView is DshUiParsed
-        ? null
-        : v.pluginTitle;
+    final title = v.pluginTitle;
     final kind = _trailKind(v, auto);
     final phone = v.phoneResult;
     final heading = (
@@ -188,17 +171,7 @@ class _ToolRowState extends State<ToolRow> {
           open: expanded,
           child: Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 8),
-            child: switch (v.pluginView) {
-              // 生成的图片 / 视频:媒体卡(折进过程里的那一行不画,卡片在外面)。
-              _ when v.media != null && widget.card == ToolCardPlacement.inline => MediaCard(meta: v.media!),
-              // 插件工具带了原生卡片(meta["dsh-go/view"]);折进过程里的
-              // 那一行不再画卡片(卡片在外面)。
-              final parse? when widget.card == ToolCardPlacement.inline => PluginToolCard(
-                parse: parse,
-                fallback: ToolDetail(view: v, showImages: !inlineImages),
-              ),
-              _ => ToolDetail(view: v, showImages: !inlineImages),
-            },
+            child: ToolDetail(view: v, showImages: !inlineImages),
           ),
         ),
         if (inlineImages)

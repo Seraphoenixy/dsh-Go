@@ -30,7 +30,7 @@ class AccountNoticesController extends Notifier<List<AccountNotification>> {
 
   @override
   List<AccountNotification> build() {
-    _client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
+    _client = ref.watch(activeConnectionProvider.select((c) => c.value?.hasDsh == true ? c.value!.client : null));
     ref.onDispose(() => _next?.cancel());
     final client = _client;
     if (client != null) unawaited(_fetch(client));

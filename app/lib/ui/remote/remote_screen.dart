@@ -23,7 +23,7 @@ import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import '../web/web_view_page.dart';
+import 'package:url_launcher/url_launcher.dart' show LaunchMode, launchUrl;
 import 'devices_page.dart';
 import 'host_key_dialog.dart';
 import 'host_status.dart';
@@ -66,19 +66,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
   }
 
   void _openConsole() {
-    final l10n = context.l10n;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => WebViewPage(
-          url: Uri.parse(AppInfo.remoteConsole),
-          title: l10n.remoteConsole,
-          subtitle: 'dsh.r2049.cn',
-          allowOpenExternal: true,
-          // Android suspends the page in the background and its connection drops.
-          reloadAfterBackground: const Duration(seconds: 60),
-        ),
-      ),
-    );
+    unawaited(launchUrl(Uri.parse(AppInfo.remoteConsole), mode: LaunchMode.externalApplication));
   }
 
   Future<void> _use(HostRef host) async {

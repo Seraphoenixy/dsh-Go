@@ -26,7 +26,7 @@ import '../common/fade_in.dart';
 import '../common/list_page_row.dart';
 import '../common/status_chip.dart';
 import '../plugins/engagement_widgets.dart' show formatCompactCount;
-import '../plugins/plugin_detail_sheet.dart' show PluginStats;
+import '../common/hero_stats.dart' show PluginStats;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'workshop_mine_access.dart';

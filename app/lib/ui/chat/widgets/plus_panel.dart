@@ -23,7 +23,6 @@ import '../../../desktop/platform.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_model.dart';
-import '../../../plugins/native/native_state.dart';
 import '../../../runtime/runtime_state.dart';
 import '../../../state/android_features.dart';
 import '../../../state/chat_state.dart';
@@ -62,11 +61,6 @@ final class AttachChoice extends PlusChoice {
   final AttachSource source;
 }
 
-/// 「生成」: into generation mode.
-final class GenerateChoice extends PlusChoice {
-  const GenerateChoice();
-}
-
 /// 「语音通话」: a call with this conversation (speech/call/).
 final class CallChoice extends PlusChoice {
   const CallChoice();
@@ -99,7 +93,7 @@ abstract final class PlusPanelMetrics {
 typedef ContextUse = ({double? fraction, int? used, int? window});
 
 /// The ＋ panel. [files] false (DSH Remote stages no files) leaves 文件 out;
-/// [generate] adds 生成; [call] adds 语音通话; [sessionId] adds 本对话 (a new
+/// [call] adds 语音通话; [sessionId] adds 本对话 (a new
 /// chat has no conversation to set yet), and [contextUse] how full its context
 /// is. [dsh] false (an external agent's
 /// chat) leaves out what only DSH's conversations use: the plugins' tools and
@@ -107,7 +101,6 @@ typedef ContextUse = ({double? fraction, int? used, int? window});
 Future<PlusChoice?> showPlusPanel(
   BuildContext context, {
   bool files = true,
-  bool generate = false,
   bool call = false,
   String? sessionId,
   ContextUse contextUse = (fraction: null, used: null, window: null),
@@ -122,7 +115,6 @@ Future<PlusChoice?> showPlusPanel(
         child: SheetNavigator(
           root: (_) => _PlusRoot(
             files: files,
-            generate: generate,
             call: call,
             sessionId: sessionId,
             contextUse: contextUse,
@@ -151,7 +143,6 @@ Future<void> showPermissionSheet(BuildContext context, String sessionId) {
 class _PlusRoot extends ConsumerWidget {
   const _PlusRoot({
     required this.files,
-    required this.generate,
     required this.call,
     required this.sessionId,
     required this.contextUse,
@@ -159,7 +150,6 @@ class _PlusRoot extends ConsumerWidget {
   });
 
   final bool files;
-  final bool generate;
   final bool call;
   final String? sessionId;
   final ContextUse contextUse;
@@ -174,7 +164,6 @@ class _PlusRoot extends ConsumerWidget {
       (AttachChoice(AttachSource.gallery), AppIcons.gallery, l10n.chatGallery, 0),
       if (!isDesktop) (AttachChoice(AttachSource.camera), AppIcons.camera, l10n.chatTakePhoto, 2),
       if (files) (AttachChoice(AttachSource.files), AppIcons.files, l10n.chatFile, 4),
-      if (generate) (const GenerateChoice(), AppIcons.generateMedia, l10n.mediaGenerateTile, 6),
       if (call) (const CallChoice(), AppIcons.call, l10n.speechCallTile, 1),
     ];
     return Column(
@@ -218,8 +207,13 @@ class _PluginTools extends ConsumerWidget {
   static const _perRow = 4;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tools = ref.watch(nativeComposerToolsProvider);
+  Widget build(BuildContext context, WidgetRef ref) => const SizedBox.shrink();
+}
+
+class _UnusedPluginTools {
+  static const _perRow = 4;
+  Widget _build(BuildContext context, WidgetRef ref) {
+    final tools = const <NativeAction>[];
     if (tools.isEmpty) return const SizedBox.shrink();
     return Padding(
       key: const ValueKey('plus-plugin-tools'),

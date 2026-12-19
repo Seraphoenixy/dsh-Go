@@ -22,7 +22,6 @@ import '../../tavern/tavern_page_perf.dart';
 import '../../tavern/tavern_provider.dart' show tavernPersonaSelectionProvider;
 import '../../tavern/tavern_settings.dart';
 import '../web/web_view_guard.dart';
-import '../web/web_view_page.dart' show RendererGone;
 import 'tavern_canvas_view.dart' show tavernLibrariesProvider, tavernWebViewTextZoom;
 import 'tavern_toasts.dart';
 
@@ -233,7 +232,10 @@ class _IslandSlotState extends State<TavernHtmlIsland> {
             constraints: BoxConstraints(minHeight: _height),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [RendererGone(label: context.l10n.webPageClosed, onReopen: _reopen)],
+              children: [
+                Text(context.l10n.webPageClosed),
+                TextButton(onPressed: _reopen, child: Text(context.l10n.commonRetry)),
+              ],
             ),
           )
         : _IslandPage(html: widget.html, height: _height, onHeight: _measure, onGone: _markGone),

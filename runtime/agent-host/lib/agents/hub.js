@@ -1277,8 +1277,8 @@ export class AgentHub {
     }
     const cwd = target.kind === 'create' ? target.cwd : target.cwd ?? process.cwd();
     const mcpKey = this.#mcpKeys.get(requestedKey) ?? randomUUID();
-    const own = await this.#mcpServers?.(cwd, mcpKey), lent = await this.#peerServer?.lend();
-    const servers = lent ? [...own ?? [], lent.server] : own;
+    const own = await this.#mcpServers?.(cwd, mcpKey) ?? [], lent = await this.#peerServer?.lend();
+    const servers = lent ? [...own, lent.server] : own;
     await this.#cliPaths.all().catch(() => {});
     const envSnapshot = await this.#cliEnv.resolve().catch(() => undefined);
     let session;

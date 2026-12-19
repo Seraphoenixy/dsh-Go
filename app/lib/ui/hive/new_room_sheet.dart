@@ -17,8 +17,7 @@ import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import '../workspace/workspace_switcher.dart' show showWorkspaceSheet;
-import '../workspace/workspaces_page.dart' show WorkspacesPage;
+import '../workspace/agent_folder_sheet.dart' show showAgentFolderSheet;
 import 'hive_bits.dart';
 import 'hive_how.dart';
 import 'hive_mode_badge.dart';
@@ -340,11 +339,7 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
                       label: cwd == null || cwd.isEmpty ? l10n.hiveNewRoomHome : _folderName(cwd),
                       leading: const Icon(AppIcons.folder, size: 17),
                       height: 36,
-                      onTap: () => showWorkspaceSheet(
-                        context,
-                        onManage: () =>
-                            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkspacesPage())),
-                      ),
+                      onTap: () => showAgentFolderSheet(context),
                     ),
                     if (spread) Text(l10n.hiveNewRoomElsewhere, style: quiet),
                   ],

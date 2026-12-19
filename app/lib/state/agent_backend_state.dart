@@ -19,8 +19,8 @@ import 'attachments.dart' show DraftAttachment, withUploadedFiles;
 import 'chat_state.dart' show PendingPrompt, SendMode;
 import 'connection_state.dart';
 import 'hosts_state.dart';
+import 'agent_folder_state.dart';
 import 'sessions_state.dart';
-import 'workspaces_state.dart';
 
 export 'agent_backends_scan_state.dart'
     show
@@ -293,11 +293,12 @@ final activeAgentBackendProvider = Provider<String?>((ref) {
   return ref.watch(knownAgentsProvider).firstOrNull?.id;
 });
 
-/// The folder a new agent session starts in: the drawer's workspace, else the
-/// Host's default (null: the Host's home).
+/// The folder a new agent session starts in: this host's chosen agent folder,
+/// else the Host's default (null: the Host's home). DSH workspaces are not
+/// consulted, so agents-only hosts work without a DSH engine.
 final agentNewChatCwdProvider = Provider<String?>((ref) {
-  final workspace = ref.watch(selectedWorkspaceProvider);
-  if (workspace != null) return workspace.path;
+  final selected = ref.watch(agentFolderPrefsProvider.select((p) => p.selected));
+  if (selected != null && selected.isNotEmpty) return selected;
   // On this computer the connection has no working directory; avoid triggering
   // ComputerLink.open() (and dsh web boot) from an external agent's empty state.
   if (ref.watch(activeHostProvider).isThisComputer) return null;

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_model.dart' show NativeTurnNotes;
-import '../../plugins/native/native_tone.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../run_info.dart';
@@ -100,10 +99,7 @@ class TurnFootnote extends StatelessWidget {
         TextSpan(text: text.substring(0, text.length - notes.text.length)),
         for (final (i, note) in notes.notes.indexed) ...[
           if (i > 0) const TextSpan(text: ' · '),
-          TextSpan(
-            text: note.text,
-            style: TextStyle(color: nativeToneColor(dsh, note.tone)),
-          ),
+          TextSpan(text: note.text),
         ],
       ],
     ),

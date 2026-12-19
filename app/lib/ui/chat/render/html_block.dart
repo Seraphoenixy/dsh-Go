@@ -11,9 +11,6 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../common/smooth_size.dart';
 import '../../theme/theme.dart';
-import '../dsh_ui/dsh_ui_app_document.dart' show dshAppTitle, dshAppTooLarge;
-import '../dsh_ui/dsh_ui_app_session.dart' show dshAppWebViewSupported;
-import '../dsh_ui/dsh_ui_app_view.dart';
 import 'code_block.dart';
 
 final _page = RegExp(r'<!doctype\s+html|<html[\s>]|<body[\s>]', caseSensitive: false);
@@ -22,7 +19,7 @@ final _page = RegExp(r'<!doctype\s+html|<html[\s>]|<body[\s>]', caseSensitive: f
 bool isHtmlPage(String source) => _page.hasMatch(source.length > 4096 ? source.substring(0, 4096) : source);
 
 /// Whether ```html fences get a preview on this device (a WebView).
-bool get htmlPreviewSupported => dshAppWebViewSupported;
+bool get htmlPreviewSupported => false;
 
 class HtmlFenceBlock extends StatefulWidget {
   const HtmlFenceBlock({super.key, required this.code, required this.closed});
@@ -56,23 +53,11 @@ class _HtmlFenceBlockState extends State<HtmlFenceBlock> {
     // While the fence streams it is code, and nothing below is worked out:
     // this build runs on every token.
     final source = widget.code.trimRight();
-    final runnable = widget.closed && source.isNotEmpty && !dshAppTooLarge(source);
-    final key = runnable ? source.hashCode : 0;
-    final page = runnable && (_chosen[key] ?? isHtmlPage(source));
-    final child = page
-        ? DshAppLive(
-            key: ValueKey(source),
-            source: source,
-            title: dshAppTitle(source) ?? context.l10n.chatHtmlPage,
-            html: true,
-            onSource: () => _show(key, false),
-          )
-        : CodeBlock(
-            code: widget.code,
-            language: 'html',
-            replyActions: true,
-            onPreview: runnable ? () => _show(key, true) : null,
-          );
+    final child = CodeBlock(
+      code: widget.code,
+      language: 'html',
+      replyActions: true,
+    );
     // The page is a platform view: never scaled or faded out. What leaves goes
     // at once (a WebView is released the moment code is chosen, and two never
     // overlap); what comes fades in while the height glides.
@@ -87,7 +72,7 @@ class _HtmlFenceBlockState extends State<HtmlFenceBlock> {
         switchInCurve: AppMotion.enter,
         switchOutCurve: AppMotion.exit,
         layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-        child: KeyedSubtree(key: ValueKey(page), child: child),
+        child: KeyedSubtree(key: const ValueKey('code'), child: child),
       ),
     );
   }

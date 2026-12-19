@@ -30,7 +30,6 @@ import '../common/sheet_title_bar.dart';
 import '../common/status_chip.dart';
 import '../features/feature_kit.dart' show QuietSpinner;
 import '../features/feature_widgets.dart' show FeatureOffline;
-import '../plugins/plugin_actions.dart' show togglePluginBundle;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -83,12 +82,7 @@ class _TeamPageState extends ConsumerState<TeamPage> {
     }
   }
 
-  Future<void> _enable(PluginBundle bundle) async {
-    setState(() => _enabling = true);
-    await togglePluginBundle(context, bundle, true);
-    if (!mounted) return;
-    setState(() => _enabling = false);
-  }
+  Future<void> _enable(PluginBundle bundle) async {}
 
   void _open(String leadId, TeamMember member) {
     if (member.lead) {

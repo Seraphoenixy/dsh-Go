@@ -19,8 +19,6 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../whale_island/whale_island_client.dart' show WhaleIslandClaimResult;
-import '../whale_island/whale_island_dna.dart';
 
 const easterEggStorageKey = 'dsh_easter_egg_v1';
 
@@ -150,7 +148,7 @@ class StargazerRecord {
   final int? serialNo;
 
   /// Authoritative 9-trait Whale Island DNA locked by the registry.
-  final WhaleIslandDna? islandDna;
+  final Object? islandDna;
 
   /// Authoritative DNA fingerprint returned by the registry.
   final String? dnaHash;
@@ -164,10 +162,10 @@ class StargazerRecord {
   bool get hasClaimedIsland => serialNo != null && islandDna != null;
 
   /// Authoritative server DNA when claimed, otherwise deterministic local preview DNA.
-  WhaleIslandDna get effectiveDna => islandDna ?? WhaleIslandDna.previewFor(githubId: githubId, login: login);
+  Object? get effectiveDna => islandDna;
 
   /// Stable hash keying the preview cache for this record's effective island.
-  String get effectiveDnaHash => (dnaHash != null && dnaHash!.isNotEmpty) ? dnaHash! : effectiveDna.dnaHash;
+  String get effectiveDnaHash => dnaHash ?? '';
 
   StargazerRecord copyWith({
     int? githubId,
@@ -175,7 +173,7 @@ class StargazerRecord {
     int? starredAtMs,
     int? verifiedAtMs,
     int? serialNo,
-    WhaleIslandDna? islandDna,
+    Object? islandDna,
     String? dnaHash,
     String? claimedAt,
     int? totalClaimed,
@@ -197,7 +195,7 @@ class StargazerRecord {
     'starredAtMs': starredAtMs,
     'verifiedAtMs': verifiedAtMs,
     if (serialNo != null) 'serialNo': serialNo,
-    if (islandDna != null) 'islandDna': islandDna!.toJson(),
+    if (islandDna != null) 'islandDna': islandDna,
     if (dnaHash != null) 'dnaHash': dnaHash,
     if (claimedAt != null) 'claimedAt': claimedAt,
     if (totalClaimed != null) 'totalClaimed': totalClaimed,
@@ -213,7 +211,7 @@ class StargazerRecord {
     if (starredAt is! int || verifiedAt is! int) return null;
     final serialRaw = raw['serialNo'];
     final serialNo = serialRaw is int && serialRaw >= 1 ? serialRaw : null;
-    final islandDna = WhaleIslandDna.fromJson(raw['islandDna']);
+    final islandDna = raw['islandDna'];
     final dnaHashRaw = raw['dnaHash'];
     final dnaHash = dnaHashRaw is String && dnaHashRaw.isNotEmpty ? dnaHashRaw : null;
     final claimedAtRaw = raw['claimedAt'];
@@ -577,7 +575,7 @@ class EasterEggController extends Notifier<EasterEggState> {
     required String login,
     int? starredAtMs,
     int? serialNo,
-    WhaleIslandDna? islandDna,
+    Object? islandDna,
     String? dnaHash,
     String? claimedAt,
     int? totalClaimed,
@@ -612,7 +610,7 @@ class EasterEggController extends Notifier<EasterEggState> {
   }
 
   /// Locks authoritative global `serialNo` & `dna` returned by `/api/island/claim`.
-  void recordWhaleIslandClaim(WhaleIslandClaimResult claim, {DateTime? now}) {
+  void recordWhaleIslandClaim(dynamic claim, {DateTime? now}) {
     final existing = state.stargazer;
     final nowMs = (now ?? ref.read(easterEggClockProvider)()).toUtc().millisecondsSinceEpoch;
     final claimedAtMs = claim.claimedAtTime?.toUtc().millisecondsSinceEpoch;

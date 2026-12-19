@@ -14,7 +14,6 @@ import '../../state/app_notes.dart';
 import '../../state/settings_state.dart';
 import '../chat/agent/agent_mark.dart';
 import '../chat/chat_rows.dart';
-import '../chat/dsh_ui/dsh_ui.dart';
 import '../chat/widgets/assistant_message.dart';
 import '../chat/widgets/attachments.dart';
 import '../chat/widgets/change_card.dart';
@@ -198,7 +197,6 @@ class _ReplayListState extends ConsumerState<ReplayList> {
 
   Widget _rowWidget(ChatRow row) {
     return switch (row) {
-      UserRow(:final item) when dshUiReplyChip(item.text) != null => DshUiReplyChip(label: dshUiReplyChip(item.text)!),
       UserRow(:final item) => UserBubble(
         text: withoutAppNotes(item.text),
         attachments: item.images.isEmpty && item.files.isEmpty
@@ -206,15 +204,10 @@ class _ReplayListState extends ConsumerState<ReplayList> {
             : SentAttachments.echoed(sessionId: replaySessionId, images: item.images, files: item.files),
       ),
       PendingRow() => const SizedBox.shrink(),
-      AssistantRow(:final item, :final showActions, :final footnote) => DshUiScope(
-        sessionId: replaySessionId,
-        messageId: item.id,
-        state: DshUiState.expired,
-        child: AssistantMessage(
-          item: item,
-          showActions: showActions,
-          footnote: footnote == null ? null : TurnFootnote(trace: footnote),
-        ),
+      AssistantRow(:final item, :final showActions, :final footnote) => AssistantMessage(
+        item: item,
+        showActions: showActions,
+        footnote: footnote == null ? null : TurnFootnote(trace: footnote),
       ),
       TurnFootnoteRow(:final trace) => Bleed(
         horizontal: 8,

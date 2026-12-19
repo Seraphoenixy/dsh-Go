@@ -45,7 +45,6 @@ class ModelSocialCardDrafter implements SocialCardDrafter {
       'fishName': fishName,
       'ownerAlias': alias,
       if (base.githubLogin != null) 'githubLogin': socialInput(base.githubLogin!),
-      if (island != null) 'island': island.dna.summaryTags(english: english),
       'persona': socialClip(socialInput(persona), 1200),
     });
     final targetLanguageName = switch (lang) {

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:dsh_remote/dsh_remote.dart' show NoiseSessionError, x25519;
 
-import '../../whale_island/whale_island_dna.dart';
 import 'social_identity.dart';
 import 'social_types.dart';
 
@@ -66,13 +65,7 @@ class SocialCardCodec {
       'tags': List<String>.of(card.tags),
       'greetingLine': card.greetingLine,
       if (card.githubLogin != null) 'githubLogin': card.githubLogin,
-      'whaleIsland': whaleIsland == null
-          ? null
-          : {
-              for (final key in ['serialNo', 'githubId', 'handle', 'dnaHash', 'fishId', 'workerSignature'])
-                key: whaleIsland[key],
-              'dna': WhaleIslandDna.fromJson(whaleIsland['dna'])?.toJson(),
-            },
+      'whaleIsland': null,
       'updatedAtMs': updatedAtMs,
     };
     unsigned['signature'] = await identity.sign(utf8.encode(canonicalSocialJson(unsigned)));
@@ -136,32 +129,7 @@ class SocialCardCodec {
     return SignedSocialCard._(canonical, card, publicKey, signingKey, updatedAt);
   }
 
-  Future<SocialIsland?> _island(Object? wire, String fishId) async {
-    if (wire is! Map || wire['fishId'] != fishId) return null;
-    final serial = wire['serialNo'];
-    final githubId = wire['githubId'];
-    final handle = wire['handle'];
-    final dna = WhaleIslandDna.fromJson(wire['dna']);
-    final signature = wire['workerSignature'];
-    if (serial is! int ||
-        serial < 1 ||
-        githubId is! int ||
-        githubId < 1 ||
-        handle is! String ||
-        dna == null ||
-        dna.dnaHash != wire['dnaHash'] ||
-        signature is! String) {
-      return null;
-    }
-    final claim = utf8.encode('dsh.island.v2\n$serial\n$githubId\n${dna.dnaHash}\n$fishId');
-    try {
-      if (!await SocialIdentity.verify(claim, signature: signature, signingKey: islandPublicKey)) return null;
-    } on FormatException {
-      // A bad optional stamp does not invalidate the separately signed card.
-      return null;
-    }
-    return SocialIsland(serialNo: serial, dna: dna, handle: handle);
-  }
+  Future<SocialIsland?> _island(Object? wire, String fishId) async => null;
 
   static String _text(Object? value, int maxRunes) {
     if (value is! String || value.runes.length > maxRunes) throw const FormatException('Invalid card text');

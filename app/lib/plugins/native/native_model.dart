@@ -9,7 +9,6 @@ import 'package:flutter/foundation.dart' show immutable, listEquals, setEquals;
 import 'package:flutter/widgets.dart' show IconData;
 
 import '../../l10n/l10n.dart';
-import 'native_icons.dart';
 
 /// The four places of protocol v1 a plugin can show up in.
 enum NativeSurface {
@@ -494,7 +493,7 @@ NativePlugin _plugin(DshGoPlugin p, Set<String> features) {
           surface: surface,
           id: a.id,
           label: label,
-          icon: nativeIcon(a.icon),
+          icon: null,
           effects: a.effects,
         ),
   ];

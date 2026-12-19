@@ -16,7 +16,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../pets/pet_signals.dart' show petHeadroomProvider;
-import '../../plugins/native/native_surface.dart' show nativeTurnNoteProvider;
 import '../../state/agents_state.dart' show hostSessionsProvider, selectConversation;
 import '../../state/app_notes.dart';
 import '../../state/artifacts.dart';
@@ -47,9 +46,7 @@ import '../update/update_sheet.dart' show checkForUpdates;
 import 'agent/agent_mark.dart';
 import 'chat_rows.dart';
 import 'chat_rows_cache.dart';
-import 'media/media_paths.dart';
 import 'composer_toast.dart';
-import 'dsh_ui/dsh_ui.dart';
 import 'model_sheet.dart' show shortModelName;
 import 'render/markdown_image.dart';
 import 'trajectory_sheet.dart';
@@ -1160,9 +1157,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     if (prompt.isBackgroundTask) {
       return BackgroundTaskNotice(key: ValueKey((widget.sessionId, prompt.requestId, prompt.inboxId)), prompt: prompt);
     }
-    if (dshUiReplyChip(prompt.text) case final label? when !prompt.failed) {
-      return DshUiReplyChip(label: label, pending: true);
-    }
     final chat = ref.read(chatProvider(widget.sessionId).notifier);
     final (label, icon) = switch ((prompt.slot, prompt.mode)) {
       // In the inbox with no turn to take it: stopped elsewhere, or before
@@ -1255,13 +1249,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   Widget _reply(AssistantChatItem item, bool showActions, TurnTrace? footnote) {
     // Her expression and action marks move her in the room; here they are not words.
     if (_hers && companionHasMarks(item.text, streaming: item.streaming)) {
-      item = replyWithText(item, companionWithoutMarks(item.text, streaming: item.streaming));
-    }
-    // A picture a media card shows is not drawn again in the reply.
-    if (item.text.contains('![')) {
-      if (withoutShownImages(item.text, ref.read(sessionMediaPathsProvider(widget.sessionId))) case final text?) {
-        item = replyWithText(item, text);
-      }
+      item = _replyWithText(item, companionWithoutMarks(item.text, streaming: item.streaming));
     }
     final chat = ref.read(chatProvider(widget.sessionId).notifier);
     final branchable = chat.branchPointAfter(item) != null;
@@ -1285,33 +1273,15 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       onTap: stamp == null ? null : () => _toggleStamp(item.key),
       stamp: stamp == null ? null : MessageStampLine(id: item.key, open: _stamp, label: stamp),
     );
-    // Always in a scope, so a reply that grows a visual block keeps its
-    // State; only replies that carry one pay for working out whether it can
-    // still be answered.
-    final s = ref.read(chatProvider(widget.sessionId));
-    return DshUiScope(
-      sessionId: widget.sessionId,
-      messageId: item.id,
-      state: !item.text.contains('dsh-ui') && !item.text.contains('dsh-app') && !item.text.contains('{')
-          ? DshUiState.expired
-          : dshUiStateFor(
-              items: s.items,
-              messageId: item.id,
-              running: s.running,
-              pending: [for (final p in s.pending) p.text],
-            ),
-      onReply: chat.send,
-      onAskResend: chat.send,
-      child: showActions && _hasVersions && item.seq != null
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                message,
-                _VersionNavigation(sessionId: widget.sessionId, seq: item.seq!, afterReply: true),
-              ],
-            )
-          : message,
-    );
+    return showActions && _hasVersions && item.seq != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              message,
+              _VersionNavigation(sessionId: widget.sessionId, seq: item.seq!, afterReply: true),
+            ],
+          )
+        : message;
   }
 
   Future<void> _secondLook(ChatController chat) async {
@@ -1325,7 +1295,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       return TurnFootnote(
         trace: trace,
         showTokens: !ref.watch(uiHiddenProvider(UiHideItem.tokenCount)),
-        notes: ref.watch(nativeTurnNoteProvider((widget.sessionId, trace.turn))),
         onTap: () => showTrajectorySheet(context, sessionId: widget.sessionId, turn: trace.turn),
       );
     },
@@ -1622,10 +1591,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       UserRow(:final item, :final key) => LandingGlow(
         id: key,
         glow: _glow,
-        child: switch (dshUiReplyChip(item.text)) {
-          final chip? => DshUiReplyChip(label: chip),
-          null => _userBubble(key, item),
-        },
+        child: _userBubble(key, item),
       ),
       PendingRow(:final prompt) => _pendingBubble(prompt),
       AssistantRow(:final item, :final showActions, :final footnote) => _reply(item, showActions, footnote),
@@ -2373,3 +2339,18 @@ class _TurnDividerPainter extends BoxPainter {
     }
   }
 }
+
+/// [item] showing [text] instead.
+AssistantChatItem _replyWithText(AssistantChatItem item, String text) => AssistantChatItem(
+  id: item.id,
+  rowKey: item.rowKey,
+  seq: item.seq,
+  time: item.time,
+  text: text,
+  reasoning: item.reasoning,
+  streaming: item.streaming,
+  interrupted: item.interrupted,
+  usage: item.usage,
+  model: item.model,
+  isFinalAnswer: item.isFinalAnswer,
+);

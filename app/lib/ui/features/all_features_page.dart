@@ -21,21 +21,10 @@ import '../common/tile_grid.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import '../web/dsh_web_launcher.dart';
-import '../web/web_target.dart';
-import '../plugins/seats/seat_probe.dart';
 import '../settings/search/settings_search_page.dart';
 import '../settings/settings_screen.dart';
 import 'feature_catalog.dart';
 import 'feature_widgets.dart';
-
-/// Opens DSH Web on a target; tests swap it for a recorder.
-typedef DshWebOpener = void Function(BuildContext context, WidgetRef ref, DshWebTarget target);
-
-final dshWebOpenerProvider = Provider<DshWebOpener>(
-  (ref) =>
-      (context, ref, target) => openDshWeb(context, ref, target: target),
-);
 
 /// 全部设置: the settings hub, with search open over it (back lands on the
 /// hub, then here).
@@ -64,14 +53,12 @@ class AllFeaturesPage extends ConsumerWidget {
         ? null
         : ref.watch(sessionsProvider).value?.where((s) => s.sessionId == sessionId).firstOrNull?.projections.title;
 
-    void openWeb(FeatureItem item) => ref.read(dshWebOpenerProvider)(context, ref, item.webFor(sessionId)!);
+    void openWeb(FeatureItem item) {}
     void open(FeatureItem item) {
       if (item.native case final page?) {
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page(sessionId)));
       } else if (item.action case final action?) {
         unawaited(Future.sync(() => action(context, ref, sessionId)));
-      } else {
-        openWeb(item);
       }
     }
 
@@ -91,7 +78,7 @@ class AllFeaturesPage extends ConsumerWidget {
                   item: item,
                   enabled: !item.needsSession || sessionId != null,
                   onOpen: () => open(item),
-                  onOpenWeb: dshAvailable && item.hasNative && item.web != null ? () => openWeb(item) : null,
+                  onOpenWeb: null,
                 ),
             ],
           ),
@@ -121,15 +108,7 @@ class AllFeaturesPage extends ConsumerWidget {
         ],
       ],
     );
-    // Reads which plugins sit where when the engine hasn't said yet; outside
-    // the list, so it is built at once and never part of its layout.
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        page,
-        if (dshAvailable) const Positioned(left: 0, top: 0, child: SeatProbe()),
-      ],
-    );
+    return page;
   }
 }
 
@@ -190,8 +169,6 @@ class FeatureTileFor extends ConsumerWidget {
       // 「网页版」 itself needs no badge saying so.
       badge: unread > 0
           ? (unread > 99 ? '99+' : '$unread')
-          : item.webOnly && item.web != const DshWebTarget()
-          ? l10n.commonWeb
           : null,
       corner: onOpenWeb == null
           ? null

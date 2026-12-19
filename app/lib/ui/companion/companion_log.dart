@@ -25,7 +25,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/app_notes.dart';
 import '../../state/artifacts.dart' show TurnArtifacts;
-import '../chat/dsh_ui/dsh_ui_block.dart' show dshUiReplyChip;
 import '../chat/render/markdown_body.dart';
 import '../chat/render/math_syntax.dart' show normalizeMath;
 import '../chat/tool_view.dart';
@@ -325,7 +324,7 @@ CompanionLogEntry? _entryOf(ChatItem item, Map<String, String> emotions, Map<Str
     case UserChatItem(:final text, :final time):
       final said = companionSaidText(withoutAppNotes(text));
       // A view of hers answered: what was picked, as the chat shows it.
-      return said.isEmpty ? null : CompanionLogEntry.you(dshUiReplyChip(said) ?? said, at: time);
+      return said.isEmpty ? null : CompanionLogEntry.you(said, at: time);
     case AssistantChatItem(:final id, :final text, :final streaming, :final time, :final screenLine):
       return _her(text, emotions, actions, streaming: streaming, messageId: id, at: time, screen: screenLine);
     case ToolChatItem(name: 'companion_hive_start', :final resultText) when _roomOf(resultText) != null:

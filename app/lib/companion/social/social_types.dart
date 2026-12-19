@@ -9,7 +9,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../whale_island/whale_island_dna.dart';
 
 /// The published half of a `dsh.fish.card.v2`: exactly what a neighbor sees.
 class SocialCard {
@@ -71,7 +70,7 @@ class SocialIsland {
   const SocialIsland({required this.serialNo, required this.dna, this.handle});
 
   final int serialNo;
-  final WhaleIslandDna dna;
+  final Object? dna;
   final String? handle;
 }
 

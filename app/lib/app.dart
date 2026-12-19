@@ -27,7 +27,6 @@ import 'state/star_prompt.dart' show starPromptGateProvider, starPromptProvider;
 import 'state/talk_days_state.dart' show talkDaysProvider;
 import 'state/tile_style_state.dart';
 import 'state/visit_days_state.dart' show visitDaysProvider;
-import 'ui/chat/dsh_ui/dsh_ui_model.dart' show DshUiAppAccent;
 import 'ui/chat/run_info.dart' show runActivityProvider;
 import 'ui/common/keyboard_motion.dart';
 import 'ui/common/side_insets.dart';
@@ -163,8 +162,6 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       _loadedFonts = loadedFonts;
       _light = null;
       _dark = null;
-      // Plugin views that ask for `accent: "app"` follow the palette.
-      DshUiAppAccent.set(accent.seed.toARGB32());
     }
     final glyphs = AppLocale.glyphLocaleFor(locale);
     if (needDark) {

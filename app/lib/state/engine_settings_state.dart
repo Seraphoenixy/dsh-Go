@@ -19,7 +19,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import 'connection_state.dart';
 import 'engine_error_text.dart';
-import 'media_catalog.dart' show mediaKeyRefsOf;
 import 'plugins_state.dart';
 
 export 'package:dsh_client/dsh_client.dart'
@@ -344,15 +343,12 @@ class EngineSettings {
   );
 }
 
-/// The credential references secret fields of [namespaces] read from, and
-/// the ones the media plugin's services name (whether a service can generate
-/// depends on its key being there: media-generation §4.3).
+/// The credential references secret fields of [namespaces] read from.
 Set<String> credentialRefsOf(Map<String, SettingsNamespaceView> namespaces) {
   final probe = EngineSettings(namespaces: namespaces);
   return {
     for (final view in namespaces.values)
       for (final slot in view.secrets) ?probe.credentialRefOf(FieldRef(view.ns, slot.path)),
-    ...mediaKeyRefsOf(namespaces),
   };
 }
 
@@ -925,11 +921,9 @@ class EngineSettingsController extends AsyncNotifier<EngineSettings?> {
     await _refreshCredentials();
   }
 
-  /// Stores a credential the page names itself, not one a schema field
-  /// declares. The media settings page gives every service its own
-  /// environment-style reference (`DSH_MEDIA_<SERVICE>_API_KEY`), so its key
-  /// rows write here instead of through a fixed secret slot. Throws
-  /// [EngineSettingsFailure]; the host decides whether [ref] may be written.
+  /// Stores a credential named directly, not one a schema field declares.
+  /// Throws [EngineSettingsFailure]; the host decides whether [ref] may be
+  /// written.
   Future<void> setCredential(String ref, String value) => setCredentialFor(_origin, ref, value);
 
   /// [setCredential] against the host generation [origin] the caller's

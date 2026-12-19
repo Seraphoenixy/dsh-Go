@@ -10,7 +10,6 @@
 import 'dart:convert';
 
 import '../l10n/l10n.dart';
-import '../plugins/seams/slot_catalog.dart' show slotInfo;
 import 'ui_config_model.dart';
 import 'ui_config_schema.dart';
 import 'ui_json_reader.dart';
@@ -758,13 +757,6 @@ class _Validator {
       final sp = child(pointer, slot);
       if (!_slot.hasMatch(slot)) {
         issue(sp, UiMessages.slotName);
-        continue;
-      }
-      final info = slotInfo(slot);
-      if (info == null) {
-        issue(sp, UiMessages.unknownSlot, UiIssueKind.adjusted);
-      } else if (!info.seatable) {
-        issue(sp, UiMessages.unseatableSlot, UiIssueKind.ignored);
         continue;
       }
       final inner = object(packages, sp);

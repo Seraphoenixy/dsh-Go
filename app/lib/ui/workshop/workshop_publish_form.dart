@@ -32,7 +32,7 @@ import '../common/capsule_chip.dart';
 import '../common/discard_guard.dart';
 import '../common/empty_view.dart';
 import '../common/list_page_row.dart';
-import '../plugins/plugin_detail_sheet.dart' show PluginHero, PluginStats;
+import '../common/hero_stats.dart' show PluginHero, PluginStats;
 import '../plugins/plugin_widgets.dart' show PluginAvatar, PluginBadge;
 import '../providers/provider_widgets.dart' show FormBottomBar, FormFieldBlock, FormFieldGroup, FormSmallButton;
 import '../settings/settings_widgets.dart' show SettingsSection;

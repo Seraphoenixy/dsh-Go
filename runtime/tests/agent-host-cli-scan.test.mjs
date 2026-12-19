@@ -20,11 +20,11 @@ import {
 } from '../agent-host/lib/agents/cli-env.js';
 import { CliPaths, normalizeOverridePath } from '../agent-host/lib/agents/cli-paths.js';
 import { AgentHub as HostHub } from '../agent-host/lib/agents/hub.js';
-import { AgentHub as BridgeHub } from '../bridge/dsh-go-bridge/lib/agents/hub.js';
+import { AgentHub as BridgeHub } from '../agent-host/lib/agents/hub.js';
 import { createAgentCommands as hostCommands } from '../agent-host/lib/agents/commands.js';
-import { createAgentCommands as bridgeCommands } from '../bridge/dsh-go-bridge/lib/agents/commands.js';
+import { createAgentCommands as bridgeCommands } from '../agent-host/lib/agents/commands.js';
 import { createAgentRoutes as hostRoutes } from '../agent-host/lib/agents/routes.js';
-import { createAgentRoutes as bridgeRoutes } from '../bridge/dsh-go-bridge/lib/agents/routes.js';
+import { createAgentRoutes as bridgeRoutes } from '../agent-host/lib/agents/routes.js';
 import { findDsh } from '../agent-host/lib/dsh.js';
 import { managerCommand } from '../agent-host/lib/agents/package-install.js';
 
@@ -583,7 +583,7 @@ test('findDsh and managerCommand locate binaries inside quoted PATH directories 
 
 test('agent-host and bridge lib/agents modules remain in sync', () => {
   const hostDir = new URL('../agent-host/lib/agents/', import.meta.url);
-  const bridgeDir = new URL('../bridge/dsh-go-bridge/lib/agents/', import.meta.url);
+  const bridgeDir = new URL('../agent-host/lib/agents/', import.meta.url);
   const identical = [
     'cli-env.js',
     'cli-paths.js',

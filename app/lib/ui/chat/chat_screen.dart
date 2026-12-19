@@ -13,8 +13,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agents/header_agents.dart' show HeaderBack;
-import '../engine/file_sharing_actions.dart';
-import '../engine/root_maintenance_banner.dart';
 import '../../diagnostics/app_error_log.dart';
 import '../../desktop/clipboard_attachments.dart';
 import '../../desktop/platform.dart';
@@ -43,12 +41,10 @@ import '../../state/connection_state.dart';
 import '../../state/draft_store.dart';
 import '../../state/drawer_view_state.dart';
 import '../../state/engine_control.dart';
-import '../../state/engine_settings_state.dart' show engineSettingsProvider;
 import '../../state/exec_host_state.dart' show execHostStateProvider;
 import '../../state/features_state.dart' show agentPresetsProvider, jobsProvider, permissionStateProvider;
 import '../../state/fork_prompt_receipt.dart';
 import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider, hostLabel, hostsProvider;
-import '../../state/media_generation.dart';
 import '../../state/mention_state.dart';
 import '../../state/models_state.dart';
 import '../../state/new_chat_modes.dart';
@@ -63,7 +59,6 @@ import '../../state/slim_mode_state.dart';
 import '../../state/usage_state.dart';
 import '../../state/voice_state.dart';
 import '../../state/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
-import '../../usage/usage_stats.dart';
 import '../common/brief_notice.dart';
 import '../common/expandable_toolbar.dart';
 import '../common/fluid_bits.dart';
@@ -75,16 +70,9 @@ import '../features/session_export_page.dart';
 import '../onboarding/local_install.dart';
 import '../pets/pet_perch.dart';
 import '../pets/pet_stage.dart';
-import '../plugins/native/composer_strip.dart' show ComposerStripSlot;
-import '../plugins/native/native_composer_bar.dart';
-import '../plugins/native/native_taps.dart' show NativeComposerHost, NativeComposerScope, runNativeAction;
-import '../plugins/seats/plugin_overlay_layer.dart';
 import '../remote/host_status.dart';
-import '../safe_mode/engine_failure_card.dart';
-import '../safe_mode/safe_mode_banner.dart';
 import '../session/exec_host_sheet.dart' show execHostLabel;
 import '../session/session_detail_page.dart';
-import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaInstallSheet, showMediaUnavailableSheet;
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../shell/drawer/folder_sheets.dart';
 import '../terminal/terminal_open.dart';
@@ -104,10 +92,6 @@ import 'dock/dock_stack.dart';
 import 'dock/timeline_bar.dart';
 import 'empty_state.dart';
 import 'new_chat_options.dart';
-import 'media/generate_mode.dart';
-import 'media/generate_sheet.dart';
-import 'media/media_card.dart' show MediaCardActions, mediaItemBytes;
-import 'media/media_format.dart' show chatTitleShown;
 import 'mention/mention_controller.dart';
 import 'mention/mention_picker.dart';
 import 'mention/mention_text_controller.dart';
@@ -403,7 +387,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _saveDraft();
     _draftKey = key;
     _spoken = null;
-    _editing = false;
     setState(() => _showDraft(ref.read(draftStoreProvider).drafts[key]));
   }
 
@@ -673,7 +656,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       if (!ownsCreation() || _draftKey != sessionId || ref.read(currentSessionProvider) != sessionId) return null;
       onCreated?.call(sessionId);
       ref.read(composerQuoteProvider.notifier).move('new', sessionId);
-      ref.read(generateModeProvider.notifier).move('new', sessionId);
       if (!ownsCreation() || _draftKey != sessionId) return null;
       _draftStore.clear('new');
       if (preset != null || !setup.isEmpty) {
@@ -752,10 +734,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final typed = _input.text.trim();
     final drafts = _drafts;
     if ((typed.isEmpty && drafts.isEmpty) || _creating != null || _syncWait != null) return;
-    // Generation mode: an ordinary message whose first line is the
-    // parameter header (media-generation §8, revision of 2026-10-28).
-    final generate = ref.read(generateModeProvider).byKey[_draftKey];
-    if (generate != null && !_generateReady(generate, typed, drafts)) return;
     final client = ref.read(activeConnectionProvider).value?.client;
     if (client == null) return;
     final generation = client.mux.generation;
@@ -764,21 +742,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // 引用追问: the passage above the composer goes in front, as a quote.
     final quote = ref.read(composerQuoteProvider)[_draftKey];
     final asked = quote == null ? typed : withQuote(quote, typed);
-    // The header grammar refuses what it can't carry (§4.6.4): nothing goes.
-    final written = generate?.tryMessage(asked);
-    if (written != null && written.text == null) {
-      _toast(switch (written.code) {
-        GenerateHeaderCode.missingPrompt => appL10n.mediaNoDescription,
-        GenerateHeaderCode.tooLong => appL10n.mediaDescriptionTooLong,
-        _ => appL10n.mediaErrorGeneric,
-      });
-      return;
-    }
-    final text = written?.text ?? asked;
+    final text = asked;
 
     // With attachments or a quote the line is a message, even if it starts
     // with "/".
-    if (drafts.isEmpty && quote == null && generate == null) {
+    if (drafts.isEmpty && quote == null) {
       final input = parseSlashInput(text);
       // A bare "/": the palette is open, the person picks a row.
       if (input != null && !input.hasArgs && input.token.isEmpty) return;
@@ -841,14 +809,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (current.singleQuestion case final request?
         when drafts.isEmpty &&
             quote == null &&
-            generate == null &&
             mode == SendMode.now &&
             current.openApproval == null) {
       ok = await chat.answer(request, [QuestionAnswer(request.questions.single.id, custom: text)]);
     } else {
       ok = await _sendVersionPrompt(chat, sessionId, text, client, attachments: drafts, mode: mode);
-      // A generation request, counted on top of its turn.
-      if (ok && generate != null && mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.gen);
     }
     // The send sound once it has really gone: not for a slash command, an @ pick, or a failed send.
     if (ok) Feel.cue(Cue.send);
@@ -962,27 +927,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   /// [message] into the composer, its leading quote back above it as the
-  /// chip (「编辑后重发」 of a message that quoted something), a generation
-  /// request's header back as the mode. [quoteChip] false
-  /// keeps it all as text (shared text: the chip would cut a long quote);
-  /// [restoreMode] false takes a leading header as text too (a description
-  /// from a card); [focus] false leaves the keyboard down (dictation).
-  void _compose(String message, {bool quoteChip = true, bool restoreMode = true, bool focus = true}) {
-    var text = message;
-    // A valid generation request, where this host can generate: its header
-    // becomes the mode again, the description (as it was) the text. Anywhere
-    // else the whole message stays as it was, header and all (§4.6.6).
-    if (quoteChip && restoreMode && _generationOn) {
-      if (GenerateHeader.parse(text) case (:final header, :final description)) {
-        _restoreGenerate(header);
-        text = description;
-      }
-    }
-    final (:quote, :body) = quoteChip ? splitQuote(text) : (quote: null, body: text);
+  /// chip (「编辑后重发」 of a message that quoted something).
+  /// [quoteChip] false keeps it all as text (shared text: the chip would cut
+  /// a long quote); [focus] false leaves the keyboard down (dictation).
+  void _compose(String message, {bool quoteChip = true, bool focus = true}) {
+    final (:quote, :body) = quoteChip ? splitQuote(message) : (quote: null, body: message);
     if (quote != null) {
       ref.read(composerQuoteProvider.notifier).set(_draftKey, quote);
     }
-    final shown = quote == null ? text : body;
+    final shown = quote == null ? message : body;
     _input.value = TextEditingValue(
       text: shown,
       selection: TextSelection.collapsed(offset: shown.length),
@@ -1189,7 +1142,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         files: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
         sessionId: sessionId,
         contextUse: (fraction: usage?.contextFraction, used: usage?.contextTokens, window: usage?.contextWindow),
-        generate: ref.read(mediaPluginProvider) != MediaPluginState.absent,
         call: !isDesktop,
       );
       if (choice is CallChoice) {
@@ -1200,15 +1152,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         if (sessionId != null && ownsDraft()) _openUsage(sessionId, ref.read(chatProvider(sessionId)).model);
         return;
       }
-      if (choice is GenerateChoice) {
-        if (ownsDraft()) _enterGenerate();
-        return;
-      }
       if (choice is NativeToolChoice) {
-        if (ownsDraft() && mounted) {
-          final scope = DshGoScope(sessionId: ref.read(currentSessionProvider));
-          unawaited(runNativeAction(context, ref, choice.action, scope: scope, composer: _nativeHost));
-        }
         return;
       }
       if (choice is! AttachChoice || !ownsDraft()) return;
@@ -1349,180 +1293,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   void _toast(String message) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  // ---------------------------------------------------------------------------
-  // 生成模式 (docs/design/media-generation.md §4.2)
-
-  /// The last mode came from 编辑: the hint asks how to change it.
-  bool _editing = false;
-
-  /// This host can generate now: the plugin runs, its catalogue reads, and a
-  /// configured service with its key offers a model (media-generation §4.3).
-  bool get _generationOn =>
-      ref.read(mediaPluginProvider) == MediaPluginState.ready && ref.read(mediaCatalogProvider).configured;
-
-  /// Into generation mode for this conversation: its own mode if it has one,
-  /// else the kind used last ([kind] picks one). A host that only offers the
-  /// plugin gets 「在此主机上安装」; a catalogue that is missing, damaged or
-  /// of an unknown version, 「生成模式不可用」 (chat goes on as usual).
-  void _enterGenerate({GenerateKind? kind, bool edit = false}) {
-    if (ref.read(mediaPluginProvider) != MediaPluginState.ready) {
-      unawaited(showMediaInstallSheet(context));
-      return;
-    }
-    final catalog = ref.read(mediaCatalogProvider);
-    if (catalog.status == MediaCatalogStatus.loading) {
-      _whenSettingsRead(() => _enterGenerate(kind: kind, edit: edit));
-      return;
-    }
-    if (!catalog.usable) {
-      unawaited(showMediaUnavailableSheet(context));
-      return;
-    }
-    if (!catalog.configured) {
-      unawaited(_configureMedia(kind: kind, edit: edit));
-      return;
-    }
-    final modes = ref.read(generateModeProvider);
-    // This conversation's own mode keeps its model even when the host no
-    // longer has it (the sheet then asks); a fresh one starts on this host's.
-    final own = modes.byKey[_draftKey];
-    var params = own ?? (kind == null ? modes.start : modes.startOf(kind)).startOn(catalog);
-    if (kind != null && params.kind != kind) params = modes.startOf(kind).startOn(catalog);
-    // A kind the host has no model for: the one it has.
-    final kinds = catalog.kinds;
-    if (!kinds.contains(params.kind)) params = modes.startOf(kinds.first).startOn(catalog);
-    ref.read(generateModeProvider.notifier).set(_draftKey, params.fitTo(catalog));
-    setState(() => _editing = edit);
-    _focus.requestFocus();
-  }
-
-  /// [then] once the engine settings (and with them the catalogue) are read,
-  /// if this draft is still the one on screen.
-  void _whenSettingsRead(VoidCallback then) {
-    final key = _draftKey;
-    unawaited(
-      ref.read(engineSettingsProvider.future).then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
-        if (!mounted || _draftKey != key) return;
-        if (ref.read(mediaCatalogProvider).status == MediaCatalogStatus.loading) return;
-        then();
-      }),
-    );
-  }
-
-  /// The plugin is there with no service yet: 图像与视频 first, then the
-  /// mode once a service is set up.
-  Future<void> _configureMedia({GenerateKind? kind, bool edit = false}) async {
-    final key = _draftKey;
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MediaSettingsPage()));
-    if (!mounted || _draftKey != key || !ref.read(mediaCatalogProvider).configured) return;
-    _enterGenerate(kind: kind, edit: edit);
-  }
-
-  /// A generation request back in the composer (编辑后重发): exactly its
-  /// values become this conversation's mode, its model by marker or by a
-  /// name only one choice has; otherwise the sheet asks (§4.6.5).
-  void _restoreGenerate(GenerateHeader header) {
-    ref
-        .read(generateModeProvider.notifier)
-        .set(_draftKey, GenerateParams.fromHeader(header, ref.read(mediaCatalogProvider)));
-    setState(() => _editing = false);
-  }
-
-  /// × on the capsule: out of the mode; the text stays.
-  void _exitGenerate() {
-    ref.read(generateModeProvider.notifier).set(_draftKey, null);
-    setState(() => _editing = false);
-  }
-
-  void _openGenerateSheet(GenerateParams params) {
-    final key = _draftKey;
-    unawaited(
-      showGenerateSheet(
-        context,
-        params: params,
-        onChanged: (next) {
-          if (ref.read(generateModeProvider).byKey[key] != null) {
-            ref.read(generateModeProvider.notifier).set(key, next);
-          }
-        },
-      ),
-    );
-  }
-
-  /// Whether [params] can go with [typed] and [drafts]; says why not.
-  bool _generateReady(GenerateParams params, String typed, List<DraftAttachment> drafts) {
-    if (typed.isEmpty) {
-      _toast(appL10n.mediaNoDescription);
-      return false;
-    }
-    // A model this host can't pin to one service is never guessed (§4.6.5).
-    final model = ref.read(mediaCatalogProvider).resolve(params.model, params.kind)?.model;
-    if (model == null) {
-      _toast(appL10n.mediaPickModelFirst);
-      return false;
-    }
-    final pictures = drafts.where((d) => d.isImage).length;
-    if (pictures > 0 && model.maxRefs == 0) {
-      _toast(appL10n.mediaNoRefs);
-      return false;
-    }
-    if (params.isVideo && pictures >= 2 && !model.lastFrame) {
-      _toast(appL10n.mediaNoLastFrame);
-      return false;
-    }
-    if (pictures > model.maxRefs) {
-      _toast(appL10n.mediaRefLimit(model.maxRefs));
-      return false;
-    }
-    return true;
-  }
-
-  /// ↻ on a card: the same request again, as a new generation message — when
-  /// the card's model pins one of this host's choices. Otherwise it is 修改:
-  /// the person sees the values and picks.
-  Future<void> _regenerateMedia(String sessionId, MediaMeta meta) async {
-    final prompt = meta.prompt ?? '';
-    if (prompt.trim().isEmpty) return;
-    if (_generationOn) {
-      final catalog = ref.read(mediaCatalogProvider);
-      final params = GenerateParams.fromMeta(meta, catalog);
-      final text = catalog.resolve(params.model, params.kind) == null ? null : params.tryMessage(prompt).text;
-      if (text != null) {
-        Feel.tick();
-        await ref.read(chatProvider(sessionId).notifier).send(text);
-        return;
-      }
-    }
-    _reviseMedia(meta);
-  }
-
-  /// 修改: the card's description back in the composer as it was, in
-  /// generation mode with the card's values where this host can generate.
-  void _reviseMedia(MediaMeta meta) {
-    final prompt = meta.prompt ?? '';
-    if (prompt.trim().isEmpty) return;
-    if (_generationOn) {
-      ref
-          .read(generateModeProvider.notifier)
-          .set(_draftKey, GenerateParams.fromMeta(meta, ref.read(mediaCatalogProvider)));
-      setState(() => _editing = false);
-    }
-    _compose(prompt, restoreMode: false);
-  }
-
-  /// ⋯ › 编辑 / 做成视频: the picture into the tray, generation mode on.
-  Future<void> _reuseMedia(String sessionId, MediaMeta meta, MediaItem item, {required bool video}) async {
-    final scope = _draftScope;
-    try {
-      final bytes = await mediaItemBytes(ref, sessionId, item);
-      if (!mounted || !identical(scope, _draftScope)) return;
-      _addDrafts([DraftAttachment.sniff(item.name, bytes)]);
-      _enterGenerate(kind: video ? GenerateKind.video : GenerateKind.image, edit: !video);
-    } catch (e) {
-      if (mounted) _toast(chatErrorText(e, action: appL10n.chatReadImageFailed));
-    }
   }
 
   Future<void> _pickNewChatFolder() async {
@@ -1675,7 +1445,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
     final sessionId = ref.read(currentSessionProvider);
     final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
-    final title = listed != null && listed.trim().isNotEmpty ? chatTitleShown(listed.trim()) : appL10n.commonNewChat;
+    final title = listed != null && listed.trim().isNotEmpty ? listed.trim() : appL10n.commonNewChat;
     // The call stays with the conversation it began in, whatever is opened meanwhile.
     var pinned = sessionId;
     unawaited(
@@ -1819,13 +1589,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final local = host.isLocal;
     final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
     final tidying = starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
-    // The engine stopped on its own: the failure card above the empty state
-    // carries the recovery, so the empty state offers no second one.
-    final failureCard = local && ref.watch(localRuntimeProvider.select((s) => EngineFailureCard.visibleFor(s.status)));
-    // 本机 down for good: no runtime (notInstalled), or stopped with auto
-    // start off (installed). Null otherwise.
-    final localMaintenance = local && ref.watch(localRuntimeProvider.select((s) => s.status.rootMaintenanceEnabled));
-    final localIdle = local && !failureCard
+    final failureCard = false;
+    final localMaintenance = false;
+    final localIdle = local
         ? ref.watch(
             localRuntimeProvider.select(
               (s) => s.status.runtimeMissing
@@ -1836,13 +1602,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             ),
           )
         : null;
-    final idle = localMaintenance
-        ? ChatIdleAction(
-            message: l10n.fileSharingBannerTitle,
-            label: l10n.fileSharingBannerExitAndStart,
-            onTap: () => unawaited(FileSharingActions.disableRootMaintenance(context, restart: true)),
-          )
-        : switch (localIdle) {
+    final idle = switch (localIdle) {
             RuntimePhase.notInstalled => switch (localMissingCopy(
               l10n,
               available: ref.watch(localRuntimeProvider.select((s) => s.available)),
@@ -1966,7 +1726,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
 
     final title = switch (chat?.title ?? listedTitle) {
-      final t? when t.trim().isNotEmpty => chatTitleShown(t.trim()),
+      final t? when t.trim().isNotEmpty => t.trim(),
       _ => l10n.commonNewChat,
     };
     final approval = chat?.approval;
@@ -2055,32 +1815,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           ),
         ),
     ];
-    // 生成模式: this conversation's, and what the host can do.
-    final generate = ref.watch(generateModeProvider.select((m) => m.byKey[_draftKey]));
-    final mediaReady = ref.watch(mediaPluginProvider) == MediaPluginState.ready;
-    // What the catalogue really offers here (§4.3): a picture can go in as a
-    // reference, or as a video's first frame, only where a model takes one.
-    final mediaEdit =
-        mediaReady &&
-        ref.watch(
-          mediaCatalogProvider.select((c) => c.of(GenerateKind.image).any((e) => e.model.edit || e.model.maxRefs > 0)),
-        );
-    final mediaVideo =
-        mediaReady &&
-        ref.watch(
-          mediaCatalogProvider.select(
-            (c) => c.of(GenerateKind.video).any((e) => e.model.firstFrame || e.model.maxRefs > 0),
-          ),
-        );
-    final generateModel = generate == null
-        ? null
-        : ref.watch(mediaCatalogProvider.select((c) => c.resolve(generate.model, generate.kind)?.model));
     // 引用追问: the passage waiting above this conversation's composer.
     final quote = ref.watch(composerQuoteProvider.select((quotes) => quotes[_draftKey]));
-    // Mirror _send for ordinary text; attachments, quotes and generation
-    // stay messages even while a question is waiting.
+    // Mirror _send for ordinary text; attachments and quotes stay messages
+    // even while a question is waiting.
     final answerInComposer =
-        (chat?.singleQuestion ?? false) && approval == null && _drafts.isEmpty && quote == null && generate == null;
+        (chat?.singleQuestion ?? false) && approval == null && _drafts.isEmpty && quote == null;
     final modelDefaultWarning = sessionId != null && chat?.error == null && (chat?.defaultModelSaveFailed ?? false);
     final error = sessionId == null
         ? _localError?.text
@@ -2100,7 +1840,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final composerPills = _composerPills(
       sessionId,
       autoApprove: chat?.autoApprove ?? false,
-      generate: readOnly ? null : generate,
       risk: !pillsBesideStrip,
     );
     final headerHeight = ChatChrome.headerHeightOf(context, typing: typing);
@@ -2118,10 +1857,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           resizeToAvoidBottomInset: true,
           // The pet stands over the page on the capsules above the
           // composer (they report themselves with PetPerch).
-          body: NativeComposerScope(
-            host: _nativeHost,
-            ref: ref,
-            child: PetStage(
+          body: PetStage(
               sessionId: sessionId,
               aside: typing,
               child: ChatChrome(
@@ -2137,9 +1873,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                // The on-device engine stopped on its
-                                // own (a remote host has its own errors).
-                                if (failureCard) const EngineFailureCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 20)),
                                 ChatEmptyState(
                                   connected: connected,
                                   suggestions: ref.watch(settingsProvider.select((s) => s.chatSuggestions))
@@ -2180,17 +1913,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         ),
                       )
                     : ChatTextScale(
-                        child: MediaCardActions(
-                          regenerate: readOnly ? null : (meta) => unawaited(_regenerateMedia(sessionId, meta)),
-                          revise: readOnly || !mediaReady ? null : _reviseMedia,
-                          edit: readOnly || !mediaEdit
-                              ? null
-                              : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: false)),
-                          makeVideo: readOnly || !mediaVideo
-                              ? null
-                              : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: true)),
-                          // Keyed by conversation: opening another one fades it in.
-                          child: FluidFadeIn(
+                        child: FluidFadeIn(
                             key: ValueKey(sessionId),
                             child: NotificationListener<ScrollMetricsNotification>(
                               onNotification: (n) {
@@ -2220,7 +1943,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               ),
                             ),
                           ),
-                        ),
                       ),
                 pluginOverlay: _ZeroInsetPluginOverlay(sessionId: sessionId),
                 header: ChatHeader(
@@ -2364,15 +2086,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       child: connected ? const _BalanceBannerSlot() : const SizedBox(width: double.infinity),
                     ),
                   ),
-                  // Safe mode / trial banner; draws nothing otherwise.
-                  const PetPerch(
-                    kind: PerchKind.banner,
-                    child: SafeModeBanner(padding: EdgeInsets.only(bottom: 8)),
-                  ),
-                  const PetPerch(
-                    kind: PerchKind.banner,
-                    child: RootMaintenanceBanner(padding: EdgeInsets.only(bottom: 8)),
-                  ),
                   PetPerch(
                     kind: PerchKind.banner,
                     child: SmoothSize(
@@ -2429,8 +2142,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               todoProgress: ref.watch(dockFoldedProvider),
                             ),
                           ],
-                          // It gives the activity strip its place while a reply generates.
-                          if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
                         ],
                         accessory: pillsBesideStrip
                             ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)
@@ -2438,19 +2149,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       ),
                     ),
                   ),
-                  // The capsules (ui.json's and plugins'), led
-                  // by the chat's pills; they step aside while a
-                  // reply generates; nothing at all without any.
-                  if (!readOnly)
-                    DockAside(
-                      aside: typing,
-                      child: NativeComposerBar(
-                        sessionId: sessionId,
-                        visible: !running,
-                        leading: pillsInCapsules ? composerPills : null,
-                        strip: false,
-                      ),
-                    ),
+                  if (!readOnly && pillsInCapsules && composerPills != null)
+                    DockAside(aside: typing, child: composerPills),
                   if (_preparedPhoneSkill case final prepared?)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -2540,13 +2240,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               : question != null
                               ? l10n.commonWaitingAnswer
                               : null,
-                          placeholder: generate == null
-                              ? null
-                              : _editing && !generate.isVideo
-                              ? l10n.mediaHintEdit
-                              : generate.isVideo
-                              ? l10n.mediaHintVideo
-                              : l10n.mediaHintImage,
                           onSend: _send,
                           onSendOptions: chat?.controlReady ?? true ? _sendOptions : null,
                           voice: _voice,
@@ -2588,7 +2281,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 : ComposerTray(
                                     items: _drafts,
                                     onRemove: _removeDraft,
-                                    labels: frameLabels(generate, generateModel, _drafts.length),
                                   ),
                           ),
                         ),
@@ -2599,8 +2291,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             ),
           ),
         ),
-      ),
-    );
+      );
     final droppable = DesktopDropOverlay(
       enabled: connected && !readOnly,
       imagesOnly: !canStageFiles(ref.read(activeConnectionProvider).value, host),
@@ -2613,11 +2304,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// What sits on the composer's top-left edge: 「自动允许中 ×」 while this
   /// client allows everything, else 「⚠ 完全权限 ›」 for a conversation looser
   /// than 工作区内修改 (unless [risk] is false: they are beside the activity
-  /// strip), then the generation mode's capsule; nothing otherwise.
-  Widget? _composerPills(String? sessionId, {required bool autoApprove, GenerateParams? generate, bool risk = true}) {
-    final capsule = generate == null
-        ? null
-        : GenerateCapsule(params: generate, onTap: () => _openGenerateSheet(generate), onExit: _exitGenerate);
+  /// strip); nothing otherwise.
+  Widget? _composerPills(String? sessionId, {required bool autoApprove, bool risk = true}) {
     Widget? pill;
     if (!risk) {
       // Beside the activity strip ([_stripRisk]).
@@ -2629,21 +2317,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         // Beside the mode capsule it shrinks to its ⚠ (§4.2).
         pill = PermissionPill(
           preset: risky,
-          compact: capsule != null,
           onTap: () => unawaited(showPermissionSheet(context, sessionId)),
         );
       }
     }
-    if (capsule == null) return pill;
-    if (pill == null) return capsule;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        pill,
-        const SizedBox(width: GenerateCapsuleMetrics.gap),
-        Flexible(child: capsule),
-      ],
-    );
+    return pill;
   }
 
   /// 「自动允许中」/「完全权限」 beside the activity strip while a reply generates.
@@ -2719,7 +2397,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 }
 
 /// The chat screen's composer, lent to plugin controls and capsules.
-class _ChatComposerHost implements NativeComposerHost {
+class _ChatComposerHost {
   _ChatComposerHost(this._state);
 
   final _ChatScreenState _state;
@@ -2760,13 +2438,7 @@ class _ZeroInsetPluginOverlay extends StatelessWidget {
   final String? sessionId;
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: MediaQuery(
-      // The layout already reserves the native chrome and keyboard.
-      data: MediaQuery.of(context).copyWith(padding: EdgeInsets.zero, viewInsets: EdgeInsets.zero),
-      child: PluginOverlayLayer(sessionId: sessionId),
-    ),
-  );
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Captures the exact draft & connection ownership when opening the send-mode menu.

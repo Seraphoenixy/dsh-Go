@@ -12,7 +12,6 @@ import 'package:flutter/material.dart' show AppLifecycleListener, Color, ThemeMo
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../plugins/seams/seat_models.dart' show SeatOverride, SeatOverrides;
 import '../runtime/runtime_bridge.dart' show RuntimePhase;
 import '../runtime/runtime_state.dart';
 import '../share_code/guest_fs.dart';
@@ -422,18 +421,6 @@ final uiDensityProvider = Provider<UiValue<UiDensity>>((ref) {
   final density = ref.watch(uiOverridesProvider.select((o) => o.config.density));
   if (density == null) return const UiValue(UiDensity.comfortable);
   return UiValue(density, ref.watch(uiSettingEntryProvider(UiSettingKey.density)));
-});
-
-/// Applied ui.json `plugins.seats`, before the planner merges local preferences.
-final uiSeatOverridesProvider = Provider<SeatOverrides>((ref) {
-  final seats = ref.watch(uiOverridesProvider.select((o) => o.config.seats));
-  if (seats.isEmpty) return SeatOverrides.none;
-  return SeatOverrides({
-    for (final MapEntry(key: slot, value: packages) in seats.entries)
-      slot: {
-        for (final MapEntry(key: package, value: mode) in packages.entries) package: ?SeatOverride.tryParse(mode.name),
-      },
-  });
 });
 
 /// Whether ui.json hides [UiHideItem] on the active host.

@@ -26,7 +26,7 @@ import '../common/brief_notice.dart';
 import '../common/list_page_row.dart';
 import '../common/pressable.dart';
 import '../plugins/engagement_widgets.dart';
-import '../plugins/plugin_detail_sheet.dart' show PluginStats;
+import '../common/hero_stats.dart' show PluginStats;
 import '../plugins/plugin_widgets.dart' show PluginBadge, PluginBadgeTone;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';

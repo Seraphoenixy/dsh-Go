@@ -32,7 +32,6 @@ import '../../state/chat_state.dart';
 import '../../state/regenerate.dart' show sessionImageBytes;
 import '../../state/sessions_state.dart';
 import '../../usage/usage_stats.dart';
-import '../chat/dsh_ui/dsh_ui.dart' show dshUiPlainText;
 import '../common/app_sheet.dart';
 import '../common/sheet_navigator.dart';
 import '../replay/continue_chat.dart' show conversationMarkdown;
@@ -622,7 +621,7 @@ class SharePanelModel extends ChangeNotifier {
   Future<String> shareTextContent() async {
     final reply = anchor;
     if (_scope == ShareScope.reply && reply != null) {
-      final text = redactText(dshUiPlainText(reply.text).trim());
+      final text = redactText(reply.text.trim());
       return _privacy.images ? text : markdownWithoutImages(text);
     }
     return (await prepare()).of(ConversationFormat.markdown).text;

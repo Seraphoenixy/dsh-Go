@@ -132,55 +132,6 @@ final mediaVideoChannelProvider = Provider<MediaVideoChannel>(
 // per Host snapshot, with weak ownership when that connection is discarded.
 final _posters = Expando<Map<(String, String), Future<ImageProvider?>>>();
 
-/// Card thumbnail: NEVER downloads a remote video simply because it scrolled
-/// into view. Remote posters become available after an explicit viewer open.
-Future<ImageProvider?> mediaVideoThumbnail(
-  ArtifactFiles files,
-  MediaVideoChannel video,
-  String sessionId,
-  MediaItem item,
-) {
-  final cache = _posters[files] ??= {};
-  final key = (sessionId, item.path);
-  if (cache[key] case final existing?) return existing;
-  if (!files.isLocal) return Future.value(null);
-  return cacheMediaVideoThumbnail(files, video, sessionId, item);
-}
-
-/// After user-requested materialization, also seed the card's remote poster.
-Future<ImageProvider?> cacheMediaVideoThumbnail(
-  ArtifactFiles files,
-  MediaVideoChannel video,
-  String sessionId,
-  MediaItem item, {
-  File? materialized,
-}) {
-  final cache = _posters[files] ??= {};
-  final key = (sessionId, item.path);
-  if (!video._refreshMaterializedPoster || materialized == null) {
-    if (cache[key] case final existing?) return existing;
-  }
-  if (materialized == null && !files.isLocal) return Future.value(null);
-  if (cache.length >= 24 && !cache.containsKey(key)) cache.remove(cache.keys.first);
-  final future = () async {
-    try {
-      final file =
-          materialized ??
-          await files.materialize(sessionId, Artifact(path: item.path, origin: ArtifactOrigin.linked, turn: 0));
-      final bytes = await video.poster(file.path);
-      return bytes == null || bytes.isEmpty ? null : MemoryImage(bytes);
-    } catch (_) {
-      // Optional decoration: a failed poster never prevents playback or retries.
-      return null;
-    }
-  }();
-  cache[key] = future;
-  future.then((value) {
-    if (value == null && identical(cache[key], future)) cache.remove(key);
-  });
-  return future;
-}
-
 /// Playback speeds, in the order a tap steps through them.
 const mediaSpeeds = [1.0, 1.25, 1.5, 2.0, 0.5, 0.75];
 

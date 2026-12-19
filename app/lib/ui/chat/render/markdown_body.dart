@@ -18,11 +18,9 @@ import '../../../state/workspace_state.dart';
 import '../../common/edge_fade.dart';
 import '../../common/streaming_cursor.dart';
 import '../../theme/app_icons.dart';
-import '../../plugins/native/native_taps.dart' show openConfirmedLink;
+import 'package:url_launcher/url_launcher.dart' show LaunchMode, launchUrl;
 import '../../theme/theme.dart';
 import '../artifact_preview.dart';
-import '../dsh_ui/dsh_ui.dart';
-import '../dsh_ui/dsh_ui_app_block.dart';
 import 'code_block.dart';
 import 'html_block.dart';
 import 'markdown_blocks.dart';
@@ -308,7 +306,9 @@ class MarkdownBody extends StatefulWidget {
     final site = bareDomainLink(url);
     // Detached share/replay text must not borrow an unrelated active session.
     if (scope == null) {
-      if (site != null) unawaited(openConfirmedLink(context, site));
+      if (site != null) {
+        unawaited(launchUrl(site, mode: LaunchMode.externalApplication));
+      }
       return;
     }
     final path = workspaceLinkPath(url, baseDir: scope.baseDir);
@@ -362,7 +362,7 @@ class MarkdownBody extends StatefulWidget {
     if (file) {
       _preview(context, sessionId, path);
     } else {
-      await openConfirmedLink(context, site);
+      await launchUrl(site, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -525,23 +525,6 @@ class MarkdownBody extends StatefulWidget {
   static Widget _buildCode(BuildContext context, String name, String code, bool closed) {
     final info = name.trim();
     final language = info.isEmpty ? null : info.split(_whitespaceRun).first;
-    // A visual reply (dsh-ui): drawn as native cards. The cursor sentinel inside an open fence means it is still
-    // streaming; open without it means the reply was cut short.
-    if (language == 'dsh-ui') {
-      return DshUiBlock(
-        source: code.replaceAll(_cursorSentinel, ''),
-        streaming: !closed && (code.contains(_cursorSentinel) || _RevealStreaming.of(context)),
-        closed: closed,
-      );
-    }
-    // A mini app (dsh-app): HTML run in a sandboxed WebView card.
-    if (language == 'dsh-app') {
-      return DshUiAppBlock(
-        source: code.replaceAll(_cursorSentinel, ''),
-        streaming: !closed && (code.contains(_cursorSentinel) || _RevealStreaming.of(context)),
-        closed: closed,
-      );
-    }
     // A web page (html): the page once written, or its code ([HtmlFenceBlock]).
     if ((language?.toLowerCase() == 'html' || language?.toLowerCase() == 'htm') && htmlPreviewSupported) {
       return HtmlFenceBlock(code: code.replaceAll(_cursorSentinel, ''), closed: closed);
@@ -632,7 +615,7 @@ class MarkdownBody extends StatefulWidget {
   /// formulas are left to the library's own hold, while table headers become
   /// bold as their delimiter arrives, so columns do not change on completion.
   static String _prepareMarkdown(String text, {required bool repairBareViews, bool streaming = false}) {
-    final repaired = repairBareViews ? fenceBareDshUiViews(text) : text;
+    final repaired = text;
     String prepareSyntax(String source) => prepareTables(normalizeMath(source, streaming: streaming));
     return prepareSyntax(normalizeWindowsMarkdownPaths(repaired, prepare: prepareSyntax, html: _markdownHtml));
   }

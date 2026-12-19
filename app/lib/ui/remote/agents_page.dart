@@ -37,7 +37,6 @@ import '../../state/agent_known_state.dart';
 import '../../state/agent_live_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/model_channels_state.dart';
-import '../bots/bots_page.dart' show BotTag;
 import '../chat/agent/agent_mark.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
@@ -222,7 +221,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
           isDesktop
           ? _DesktopAgentPillButton(key: key, label: label, primary: primary, onPressed: onPressed)
           : FormSmallButton(key: key, label: label, onPressed: onPressed);
-      Widget inUseBadge() => isDesktop ? _DesktopInUseBadge(l10n.agentsInUse) : BotTag(l10n.agentsInUse);
+      Widget inUseBadge() => isDesktop ? _DesktopInUseBadge(l10n.agentsInUse) : Text(l10n.agentsInUse);
       Widget? badge;
       final isCurrent = choice == backend.id;
       if (isCurrent && backend.hasWslMatches) {
@@ -324,7 +323,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
                 title: l10n.agentBackendDsh,
                 subtitle: l10n.agentBackendDshSubtitle,
                 badge: choice == null
-                    ? (isDesktop ? _DesktopInUseBadge(l10n.agentsInUse) : BotTag(l10n.agentsInUse))
+                    ? (isDesktop ? _DesktopInUseBadge(l10n.agentsInUse) : Text(l10n.agentsInUse))
                     : null,
                 trailing: choice != null && hasNativeDsh
                     ? Row(

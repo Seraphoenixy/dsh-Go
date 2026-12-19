@@ -11,7 +11,6 @@ import { readAutostart, setAutostart } from './service/autostart.js';
 import { readInstalled, RUNNER } from './service/install.js';
 import { AgentHub } from './agents/hub.js';
 import { CliEnvironmentManager } from './agents/cli-env.js';
-import { dshMcpServers } from './agents/dsh-ask.js';
 import { AGENTS_CHANNEL_PATH, createAgentRoutes } from './agents/routes.js';
 
 export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -46,9 +45,10 @@ function error(res, status, code, message) { send(res, status, { error: { code, 
 /**
  * [build]: the installed version this is, when the runner (service/run.mjs) started it; [onRestart]
  * is then called once it has closed to let the installed version take over. [gateway] and [dsh] are for tests:
- * options of the Gateway (gateway/gateway.js) and of createDsh (dsh.js).
+ * options of the Gateway (gateway/gateway.js) and of createDsh (dsh.js). [mcpServers] is an optional
+ * `(cwd, key)` callback lent to sessions (dsh-ask.js); none is wired unless the caller injects one.
  */
-export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = DEFAULT_DATA_ROOT, logger, build, onRestart, gateway: gatewayOptions, dsh: dshOptions } = {}) {
+export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = DEFAULT_DATA_ROOT, logger, build, onRestart, gateway: gatewayOptions, dsh: dshOptions, mcpServers } = {}) {
   await mkdir(dataRoot, { recursive: true });
   const last = await lastHost(dataRoot), lastPort = Number(last?.url?.split(':').at(-1));
   const token = last?.token ?? randomBytes(32).toString('base64url');
@@ -64,7 +64,7 @@ export async function startAgentHost({ host = '127.0.0.1', port = 0, dataRoot = 
     });
   const diagnosticLog = createDiagnosticLog(dataRoot, logger);
   const cliEnv = new CliEnvironmentManager();
-  const hub = new AgentHub({ dataRoot, logger: diagnosticLog, appVersion: VERSION, mcpServers: dshMcpServers, peers: [], cliEnv });
+  const hub = new AgentHub({ dataRoot, logger: diagnosticLog, appVersion: VERSION, mcpServers, peers: [], cliEnv });
   const routes = createAgentRoutes({ send, getHub: () => hub });
   const startedAt = Date.now();
   let closing, release, restarting, gateway, autostartReading;

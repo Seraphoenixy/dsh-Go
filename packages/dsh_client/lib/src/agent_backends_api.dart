@@ -26,6 +26,7 @@ import 'connection.dart';
 import 'errors.dart';
 import 'hive/feed.dart';
 import 'hive/node.dart';
+import 'host_directory_api.dart';
 import 'json.dart';
 import 'mux.dart';
 import 'peer_message.dart';
@@ -41,6 +42,7 @@ part 'hive_watch.dart';
 
 const agentBackendsPath = '/dsh-go/v1/agent-backends';
 const agentBackendsChannelPath = '$agentBackendsPath/channel';
+const hostDirectoriesPath = '$agentBackendsPath/directories';
 const agentBackendsCallEndpoint = 'agentBackends/call';
 const agentBackendsWatchEndpoint = 'agentBackends/watch';
 const agentBackendsImageEndpoint = 'agentBackends/image';
@@ -317,7 +319,7 @@ class AgentLiveSession {
 }
 
 class AgentBackendsSnapshot {
-  const AgentBackendsSnapshot({required this.backends, required this.live, this.wsl});
+  const AgentBackendsSnapshot({required this.backends, required this.live, this.wsl, this.directories = false});
 
   factory AgentBackendsSnapshot.fromJson(Object? json) {
     final map = asMapOrEmpty(json);
@@ -325,6 +327,7 @@ class AgentBackendsSnapshot {
       backends: asListOrEmpty(map['backends']).map(AgentBackendInfo.fromJson).toList(growable: false),
       live: asListOrEmpty(map['live']).map(AgentLiveSession.fromJson).toList(growable: false),
       wsl: AgentWslSnapshot.fromJson(map['wsl']),
+      directories: map['directories'] == true,
     );
   }
 
@@ -334,14 +337,20 @@ class AgentBackendsSnapshot {
   /// Optional WSL discovery snapshot (Windows Hosts; null on older or non-Windows Hosts).
   final AgentWslSnapshot? wsl;
 
+  /// Whether this Host serves `/agent-backends/directories` for the folder picker.
+  /// Older hosts omit the field.
+  final bool directories;
+
   AgentBackendsSnapshot copyWith({
     List<AgentBackendInfo>? backends,
     List<AgentLiveSession>? live,
     Object? wsl = _keep,
+    bool? directories,
   }) => AgentBackendsSnapshot(
     backends: backends ?? this.backends,
     live: live ?? this.live,
     wsl: identical(wsl, _keep) ? this.wsl : wsl as AgentWslSnapshot?,
+    directories: directories ?? this.directories,
   );
 
   /// Non-sensitive summary payload suitable for local stale-while-revalidate caching.
@@ -349,6 +358,7 @@ class AgentBackendsSnapshot {
     'backends': [for (final backend in backends) backend.toSummaryJson()],
     'live': const <Object?>[],
     if (wsl != null) 'wsl': wsl!.toJson(),
+    if (directories) 'directories': true,
   };
 }
 
@@ -1444,6 +1454,38 @@ extension AgentBackendsApi on DshClient {
     return response.body;
   }
 
+  /// One host folder level for the external agents' working-folder picker.
+  /// Older agent hosts answer 404; callers fall back to typed paths.
+  Future<DirectoryLevel> hostDirectory([String? path]) async {
+    if (carrier is! DshHttpCarrier) {
+      throw const DshRemoteException('directory-picker/unavailable', 'This connection cannot browse host folders');
+    }
+    final response = await (await _agentConnection()).get(
+      hostDirectoriesPath,
+      query: {'path': ?path},
+      timeout: const Duration(seconds: 20),
+    );
+    return DirectoryLevel.fromJson(_hostDirectoryJson(hostDirectoriesPath, response));
+  }
+
+  /// Creates a folder under [parent] on the Host; returns its absolute path.
+  Future<String> createHostDirectory(String parent, String name) async {
+    if (carrier is! DshHttpCarrier) {
+      throw const DshRemoteException('directory-picker/unavailable', 'This connection cannot browse host folders');
+    }
+    final response = await (await _agentConnection()).postJson(
+      hostDirectoriesPath,
+      {'parent': parent, 'name': name},
+      timeout: const Duration(seconds: 20),
+    );
+    final json = asMapOrEmpty(_hostDirectoryJson(hostDirectoriesPath, response));
+    final path = asString(json['path']);
+    if (path == null || path.isEmpty) {
+      throw const DshRemoteException('directory-picker/create-failed', 'the Host returned no folder path');
+    }
+    return path;
+  }
+
   AgentChannel openAgentChannel({HiveNode? node}) {
     if (carrier is! DshHttpCarrier && canReachAgentBackends) return AgentChannel._viaRemote(this, node: node);
     return AgentChannel(() async => (await _agentConnection()).connectWebSocket(agentBackendsChannelPath), node: node);
@@ -1468,6 +1510,20 @@ Object? _agentJson(String path, DshHttpResponse response) {
   }
   throw DshRemoteException(
     'agent-backends/${asString(error['code']) ?? 'http-${response.statusCode}'}',
+    asString(error['message']) ?? '$path answered ${response.statusCode}',
+  );
+}
+
+Object? _hostDirectoryJson(String path, DshHttpResponse response) {
+  final json = tryDecodeJson(response.text);
+  if (response.statusCode == 200 && asMap(json) != null) return json;
+  final error = asMapOrEmpty(asMapOrEmpty(json)['error']);
+  if (response.statusCode == 404) {
+    throw const DshRemoteException('directory-picker/unavailable', 'This Host cannot browse folders');
+  }
+  final code = asString(error['code']);
+  throw DshRemoteException(
+    code != null && code.startsWith('directory-picker/') ? code : 'agent-backends/${code ?? 'http-${response.statusCode}'}',
     asString(error['message']) ?? '$path answered ${response.statusCode}',
   );
 }

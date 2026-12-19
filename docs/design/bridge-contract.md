@@ -35,7 +35,7 @@
 | `companion-signals` | `/companion/signals`、`/companion/signals/stream` |
 | `speech` | `/speech`、`/speech/tts`、`/speech/asr` |
 | `exec-hosts` | GET/HEAD `/exec-hosts`；WS `/exec-hosts/channel` 还要求本机 App 通道已启用 |
-| `agent-backends` | GET/HEAD `/agent-backends`、`/agent-backends/sessions`、`/agent-backends/image`；WS `/agent-backends/channel`；正式 Remote `agentBackends/call`、`agentBackends/watch`、`agentBackends/image` |
+| `agent-backends` | GET/HEAD `/agent-backends`、`/agent-backends/sessions`、`/agent-backends/image`、GET `/agent-backends/directories`；POST `/agent-backends/directories`；WS `/agent-backends/channel`；正式 Remote `agentBackends/call`、`agentBackends/watch`、`agentBackends/image` |
 | `host-terminal` | 桥的 `hostTerminal/*` Gateway 端点；仅当前 Host 池可用时声明，见[主机终端](#主机终端) |
 
 能力只说明协议代码存在。删除前必须重新读取 `/sessions/deletion` 并取得 `supported: true`；回忆、signals、媒体与文件继续检查其既有运行状态、用户同意、归属和当前代次。固定列表既不授权删除，也不表示已经启用任何插件。GET 与 HEAD 都走已有 Connection 认证和 Host/Origin 守卫，响应 `Cache-Control: no-store`；其他方法是 405 `method-not-allowed`。
@@ -250,6 +250,8 @@ stdin 的 ACK 允许早于整帧发完；发送方逐帧等待 ACK，使 SSH 上
 从未检测过且本次未点名的行带 `unknown:true`，省略 `installed` 和 `install`；这表示未检测，不能当成未安装。已检测行沿用原结果字段，不带 `unknown`。未知行不占检测缓存，因此以后点名它或省略 `only` 仍会执行首次检测。`auth:'unknown'` 只表示认证状态未知，与此字段不同。
 
 已安装 ACP 的行带 `resumable:true`，表示其 catalog 可以接受会话列表请求；这不保证 agent 支持 `session/list`，不支持时返回空列表。首次列会话时才探测此能力；普通 detect 只查命令及可选版本，不启动 ACP 会话。并发检测暂时清理 catalog 不改变未点名行上次已安装的结果。
+
+外部 Agent 的工作目录选择不依赖 DSH 工作区：`GET /dsh-go/v1/agent-backends/directories?path=<绝对路径>` 返回一层子目录，省略 `path` 返回主机主目录；`POST /dsh-go/v1/agent-backends/directories` 以 `{parent,name}` 新建目录并返回 `{v:1,path}`。响应字段与 DSH `directoryPicker/list` 相同（`path`、`home`、`crumbs`、`entries`、`truncated`、`canCreateDirectory`），只列目录，最多 1000 条。错误码沿用 `directory-picker/unreadable`（400）、`directory-picker/exists`（409）、`directory-picker/create-failed`（500）和 `bad-request`（400）。`GET /agent-backends` 响应带 `directories: true` 表示支持；旧主机缺少该字段或端点时客户端退回手工输入路径与最近目录。远程 Relay 载体未放行该端点时按不支持处理。
 
 HTTP `GET/HEAD /dsh-go/v1/agent-backends` 使用单个 `only` 查询值编码 JSON 数组，例如 `only=["codex"]`、`only=[]`（实际 URL 应编码查询值），与 channel/Remote 的数组语义相同。`only` 必须是非空后端 ID 字符串组成的数组（数组本身可空），ID 沿用 128 字符上限；类型不符或 HTTP JSON 解析失败报 `bad-request`（HTTP 400），不启动任何检测。省略该参数与空数组不同。
 

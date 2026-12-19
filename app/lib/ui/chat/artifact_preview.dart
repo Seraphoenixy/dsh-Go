@@ -47,8 +47,7 @@ import 'widgets/image_actions.dart' show GallerySaveButton;
 import 'widgets/image_gallery.dart' show ImagePager, ViewerImage, ZoomableImage;
 import '../common/brief_notice.dart';
 import '../web/web_view_guard.dart';
-import '../web/web_view_page.dart' show RendererGone;
-import 'media/media_video_viewer.dart' show MediaVideoViewerPage;
+import 'widgets/media_video_viewer.dart' show MediaVideoViewerPage;
 import 'preview/page_server.dart';
 import 'preview/zip_listing.dart';
 

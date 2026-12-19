@@ -14,7 +14,6 @@ import '../remote/agent_engine_bar.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../plugins/native/native_model.dart' show NativeAction;
-import '../../plugins/native/native_state.dart' show nativePluginTitleProvider, nativeSessionActionsProvider;
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../runtime/local_footprint.dart';
@@ -32,8 +31,6 @@ import '../../state/slim_mode_state.dart';
 import '../../state/read_list_cache.dart';
 import '../../state/read_list_identity.dart';
 import '../../state/workspaces_state.dart';
-import '../bots/bots_page.dart' show BotsPage, UnreadBadge;
-import '../chat/media/media_format.dart' show chatTitleShown;
 import '../companion/companion_drawer_row.dart';
 import '../companion/companion_page.dart';
 import '../common/app_sheet.dart';
@@ -43,16 +40,11 @@ import '../common/scroll_edge_fade.dart';
 import '../common/smooth_size.dart';
 import '../common/read_list_status.dart';
 import '../common/status_dot.dart';
-import '../engine/file_sharing_actions.dart';
-import '../engine/root_maintenance_banner.dart';
 import '../onboarding/local_install.dart';
 import '../modes/mode_switch.dart';
-import '../plugins/native/native_taps.dart' show nativeControlKey, nativeWorkOfProvider, runNativeAction;
 import '../remote/host_status.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/network_details_sheet.dart' show showRemoteNetworkDetails;
-import '../safe_mode/engine_failure_card.dart';
-import '../safe_mode/safe_mode_banner.dart';
 import '../share/share_entry.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -81,7 +73,7 @@ export 'drawer/session_tile.dart' show SessionTile;
 /// request's header left out), else a neutral fallback.
 String sessionTitle(SessionSummary s) {
   final t = s.title?.trim();
-  return t == null || t.isEmpty ? appL10n.commonUntitledChat : chatTitleShown(t);
+  return t == null || t.isEmpty ? appL10n.commonUntitledChat : t;
 }
 
 /// The soft fill behind the current conversation (drawer and search).
@@ -206,14 +198,6 @@ class SessionsDrawer extends ConsumerWidget {
                   ),
                 ),
               ),
-      ),
-      SafeModeBanner(
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-        onDetails: () => onOpen(DrawerDestination.engine),
-      ),
-      RootMaintenanceBanner(
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-        onDetails: () => onOpen(DrawerDestination.engine),
       ),
       AutoResumeBanner(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
@@ -564,16 +548,7 @@ class DrawerSessionList extends ConsumerWidget {
       now: now,
       onNewChat: onClose,
       readOnly: scope.readOnly,
-      leading: showBots
-          ? DsBotDrawerRow(
-              running: scope.bots.any((s) => s.running),
-              onTap: () {
-                Navigator.of(context).push(BotsPage.route());
-                // Close once the page covers us, so "back" lands on the chat.
-                Future<void>.delayed(AppMotion.slow, onClose);
-              },
-            )
-          : null,
+      leading: null,
       onOpen: (id) {
         if (ref.read(readListIdentityProvider) != identity ||
             ref.read(drawerScopeProvider)?.sessions.any((s) => s.sessionId == id) != true) {
@@ -684,14 +659,6 @@ class DrawerSessionList extends ConsumerWidget {
     );
     if (!context.mounted || action == null) return;
     if (action is NativeAction) {
-      if (deletionOwner?.isCurrent(ref) != false) {
-        // DrawerSessionList stays mounted after the sheet closes and across
-        // drawer closes (maintainState) / desktop sidebar folds; never pass
-        // an active chat's composer since the tile may be another session.
-        unawaited(
-          runNativeAction(context, ref, action, scope: DshGoScope(sessionId: s.sessionId), onReveal: onClose),
-        );
-      }
       return;
     }
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -756,48 +723,7 @@ class _SessionPluginActionGroups extends ConsumerWidget {
   final ValueChanged<NativeAction> onPick;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pluginActions = ref.watch(nativeSessionActionsProvider);
-    if (pluginActions.isEmpty) return const SizedBox.shrink();
-    final grouped = <String, List<NativeAction>>{};
-    for (final action in pluginActions) {
-      (grouped[action.package] ??= []).add(action);
-    }
-    final current = owner?.isCurrent(ref) != false;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final MapEntry(key: pkg, value: actions) in grouped.entries)
-          SheetGroup(
-            title: ref.watch(nativePluginTitleProvider(pkg)),
-            children: [for (final action in actions) _tile(context, ref, action, current: current)],
-          ),
-      ],
-    );
-  }
-
-  Widget _tile(BuildContext context, WidgetRef ref, NativeAction action, {required bool current}) {
-    final work = action.effects.isEmpty
-        ? ref.watch(
-            nativeWorkOfProvider(nativeControlKey(action.package, action.surface, action.id, sessionId: sessionId)),
-          )
-        : null;
-    final busy = work != null;
-    final enabled = current && !busy;
-    return ListTile(
-      key: ValueKey('drawer-session-action|${action.package}|${action.id}'),
-      enabled: enabled,
-      leading: Icon(action.icon ?? AppIcons.plugin),
-      title: Text(action.label),
-      subtitle: busy ? Text(work.label ?? context.l10n.plugslotsWorking) : null,
-      trailing: busy ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 1.8)) : null,
-      onTap: enabled
-          ? () {
-              if (owner?.isCurrent(ref) != false) onPick(action);
-            }
-          : null,
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => const SizedBox.shrink();
 }
 
 /// DS Bot's conversations as one row above the list: the glyph on the 20
@@ -856,7 +782,6 @@ class DsBotDrawerRow extends ConsumerWidget {
                       ),
                     ),
                     if (running) ...[const SizedBox(width: 10), const StatusDot(tone: StatusTone.busy, size: 7)],
-                    if (unread > 0) ...[const SizedBox(width: 10), UnreadBadge(unread)],
                   ],
                 ),
               ),
@@ -994,21 +919,6 @@ class _EmptyState extends ConsumerWidget {
     final host = ref.watch(activeHostProvider);
     if (!host.isLocal) return _RemoteEmptyState(host: host);
     final status = ref.watch(localRuntimeProvider.select((s) => s.status));
-    if (status.rootMaintenanceEnabled) {
-      return _Centered(
-        child: EmptyView(
-          compact: true,
-          icon: AppIcons.tool,
-          title: l10n.fileSharingBannerTitle,
-          message: l10n.fileSharingBannerBody,
-          actionLabel: l10n.fileSharingBannerExitAndStart,
-          onAction: () => unawaited(FileSharingActions.disableRootMaintenance(context, restart: true)),
-        ),
-      );
-    }
-    if (EngineFailureCard.visibleFor(status)) {
-      return const SingleChildScrollView(padding: EdgeInsets.fromLTRB(10, 8, 10, 16), child: EngineFailureCard());
-    }
     final view = switch (status.phase) {
       RuntimePhase.running => EmptyView(
         compact: true,

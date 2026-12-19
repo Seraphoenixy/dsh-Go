@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Inno Setup wizard BMP artwork from the 1024px app icon master.
+"""Generate Inno Setup wizard BMP artwork from the app icon (PNG or ICO).
 
 Uses only Python stdlib (struct + zlib) so Windows and CI builds require no
 Pillow / System.Drawing dependency.
@@ -26,11 +26,33 @@ def _paeth(a: int, b: int, c: int) -> int:
     return c
 
 
-def decode_png_rgb(path: Path) -> tuple[int, int, bytearray]:
-    """Decode an 8-bit non-interlaced RGB or RGBA PNG into packed RGB bytes."""
+def _png_data(path: Path) -> bytes:
+    """Return PNG bytes from a PNG file or the largest PNG frame of an ICO."""
     data = path.read_bytes()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise ValueError(f"Not a PNG file: {path}")
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return data
+    if data[:4] == b"\x00\x00\x01\x00" and len(data) >= 6:
+        count = struct.unpack_from("<H", data, 4)[0]
+        frames = []
+        for i in range(count):
+            if 6 + (i + 1) * 16 > len(data):
+                break
+            w, h, _colors, _reserved, _planes, _bpp, size, offset = struct.unpack_from(
+                "<BBBBHHII", data, 6 + i * 16
+            )
+            w = w or 256
+            h = h or 256
+            frame = data[offset : offset + size]
+            if frame[:8] == b"\x89PNG\r\n\x1a\n":
+                frames.append((w * h, frame))
+        if frames:
+            return max(frames, key=lambda item: item[0])[1]
+    raise ValueError(f"Not a PNG or PNG-containing ICO file: {path}")
+
+
+def decode_png_rgb(path: Path) -> tuple[int, int, bytearray]:
+    """Decode an 8-bit non-interlaced RGB or RGBA PNG (or ICO PNG frame) into packed RGB bytes."""
+    data = _png_data(path)
 
     pos = 8
     width = height = color_type = 0
@@ -324,7 +346,7 @@ def main() -> None:
         "--source",
         type=Path,
         default=Path(__file__).resolve().parents[2]
-        / "app/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+        / "app/windows/runner/resources/app_icon.ico",
     )
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

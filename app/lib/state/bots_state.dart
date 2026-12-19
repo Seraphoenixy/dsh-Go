@@ -22,7 +22,7 @@ import 'notify_state.dart';
 /// routes (the relay). Tests swap in a fake transport.
 final dsBotApiFactoryProvider = Provider<DsBotApi? Function(HostConnection connection)>(
   (ref) =>
-      (connection) => DsBotApi.of(connection.client),
+      (connection) => connection.hasDsh ? DsBotApi.of(connection.client) : null,
 );
 
 /// The npm package the app installs.
@@ -203,9 +203,9 @@ class DsBotController extends Notifier<DsBotStatus> {
         }
       });
     }
-    if (conn == null) {
+    if (conn == null || !conn.hasDsh) {
       return DsBotStatus(
-        availability: connAsync.isLoading ? DsBotAvailability.connecting : DsBotAvailability.offline,
+        availability: conn == null && connAsync.isLoading ? DsBotAvailability.connecting : DsBotAvailability.offline,
         host: host,
       );
     }

@@ -1,8 +1,6 @@
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../plugins/native/native_state.dart';
-import '../plugins/native/native_surface.dart';
 import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
 import 'engine_control.dart';
@@ -77,12 +75,6 @@ class LocalPluginReloadController extends Notifier<bool> {
       }
       // An unfinished stop requested no start; the sheet reports it as a failed reload.
       if (!await EngineControl.restart(ref.container)) throw StateError('runtime_not_stopped');
-      if (ref.mounted && ref.read(activeHostProvider) == active) {
-        // A fast reconnect can keep the same declarations available. Their
-        // live views still need a fresh read after source code changed.
-        ref.invalidate(nativeRawContributionsProvider);
-        ref.invalidate(nativeSurfaceProvider);
-      }
       return PluginReloadResult.requested;
     } finally {
       if (ref.mounted) state = false;

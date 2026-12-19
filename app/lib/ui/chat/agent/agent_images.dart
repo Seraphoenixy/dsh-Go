@@ -8,8 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../state/agent_backend_state.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../dsh_ui/dsh_ui_blocks.dart' show ViewerPicture;
-import '../media/media_viewer.dart' show openPictureViewer;
+import '../widgets/picture_viewer.dart' show ViewerPicture, openPictureViewer;
 
 /// An agent image's bytes, fetched from the Host's bridge once per session.
 final agentImageProvider = FutureProvider.autoDispose.family<Uint8List?, (String, String)>((ref, key) async {

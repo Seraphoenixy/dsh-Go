@@ -4,37 +4,25 @@
 
 import 'dart:async';
 
-import 'package:dsh_client/dsh_client.dart' show PluginBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/dsh_presence.dart' show dshPresenceProvider;
 import '../../l10n/l10n.dart';
-import '../../plugins/native/native_icons.dart';
-import '../../plugins/native/native_state.dart';
-import '../../plugins/seams/seams.dart';
 import '../../state/agent_backend_state.dart' show activeAgentBackendProvider;
 import '../../state/android_features.dart';
 import '../../state/connection_state.dart' show activeConnectionProvider;
 import '../../state/hosts_state.dart' show activeHostProvider;
-import '../../state/plugins_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../common/feature_tile.dart';
 import '../agents/team_page.dart';
 import '../hive/hive_front.dart';
 import '../hive/hive_page.dart';
-import '../bots/bots_page.dart';
 import '../community/community_page.dart';
-import '../cordis/cordis_page.dart';
 import '../files/files_page.dart';
 import '../forum/forum_home_page.dart';
 import '../phone/phone_control_screen.dart';
 import '../phone/system_actions_page.dart';
-import '../plugins/plugin_detail_sheet.dart';
-import '../plugins/plugins_screen.dart';
-import '../plugins/seats/plugin_seat_page.dart';
-import '../plugins/seats/seat_links.dart';
-import '../providers/providers_page.dart';
 import '../remote/remote_screen.dart';
 import '../session/session_artifacts.dart';
 import '../session/session_detail_page.dart';
@@ -42,11 +30,9 @@ import '../share_code/profile_share_sheet.dart';
 import '../shell/session_search_page.dart';
 import '../terminal/terminal_page.dart';
 import '../theme/app_icons.dart';
-import '../web/web_target.dart';
 import '../workspace/workspaces_page.dart';
 import 'feature_widgets.dart' show openSessionInChat;
 import 'jobs_page.dart';
-import 'permission_page.dart';
 import 'schedules_page.dart';
 import 'session_export_page.dart';
 import 'skills_page.dart';
@@ -117,8 +103,8 @@ class FeatureItem {
   /// The app's own way in when it isn't a page (a sheet, the composer).
   final FeatureAction? action;
 
-  /// The official page inside the app.
-  final DshWebTarget? web;
+  /// Unused legacy slot retained as null after removing DSH Web.
+  final Object? web;
 
   /// Only makes sense for an open conversation (disabled without one).
   final bool needsSession;
@@ -134,8 +120,7 @@ class FeatureItem {
 
   bool get webOnly => !hasNative;
 
-  /// [web] aimed at [sessionId] when it belongs to a conversation.
-  DshWebTarget? webFor(String? sessionId) => webInSession && sessionId != null ? web?.inSession(sessionId) : web;
+  Object? webFor(String? sessionId) => null;
 }
 
 class FeatureSection {
@@ -167,30 +152,6 @@ Widget communityPage() =>
 /// Back to the chat, where the composer does the rest (`@`, the mic).
 void _backToChat(BuildContext context, WidgetRef ref, String? _) =>
     Navigator.of(context).popUntil((route) => route.isFirst);
-
-/// The settings sheet of an official optional bundle, when the host has it.
-Future<void> _bundleSheet(BuildContext context, WidgetRef ref, String name) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  List<PluginBundle>? bundles;
-  try {
-    bundles = await ref.read(installedPluginsProvider.future).timeout(const Duration(seconds: 10));
-  } catch (_) {
-    bundles = null;
-  }
-  final bundle = bundles?.where((b) => b.name == name).firstOrNull;
-  if (!context.mounted) return;
-  if (bundle == null) {
-    final l10n = context.l10n;
-    messenger?.showSnackBar(
-      SnackBar(content: Text(bundles == null ? l10n.commonEngineUnreachable : l10n.catalogHostPluginMissing)),
-    );
-    return;
-  }
-  await showBundleSheet(context, bundle);
-}
-
-/// DSH's optional reasoning-translation bundle.
-const cotTranslationBundle = '@deepseek-ai/dsh-experimental-cot-translation-bundle';
 
 /// The last section: shortcuts to settings pages (the same pages, by the same
 /// names), followed by 全部设置.
@@ -305,23 +266,6 @@ final featureSections = <FeatureSection>[
   ]),
   FeatureSection.localized((l10n) => l10n.catalogPlugins, [
     FeatureItem.localized(
-      id: 'plugins',
-      title: (l10n) => l10n.catalogPlugins,
-      summary: (l10n) => l10n.catalogPluginsSummary,
-      icon: AppIcons.plugin,
-      tile: FeatureKind.plugins,
-      requiresDsh: true,
-      native: (_) => const PluginsScreen(),
-    ),
-    FeatureItem.localized(
-      id: 'cordis',
-      title: (_) => 'Cordis',
-      summary: (l10n) => l10n.catalogCordisSummary,
-      icon: AppIcons.cordis,
-      requiresDsh: true,
-      native: (id) => CordisPage(sessionId: id),
-    ),
-    FeatureItem.localized(
       id: 'hive',
       title: (l10n) => l10n.hiveTitle,
       summary: (l10n) => l10n.hiveSubtitle,
@@ -337,21 +281,11 @@ final featureSections = <FeatureSection>[
       native: (id) => TeamPage(sessionId: id),
     ),
     FeatureItem.localized(
-      id: 'cot-translation',
-      title: (l10n) => l10n.catalogCotTranslation,
-      summary: (l10n) => l10n.catalogCotTranslationSummary,
-      icon: AppIcons.translate,
-      requiresDsh: true,
-      action: (context, ref, _) => _bundleSheet(context, ref, cotTranslationBundle),
-    ),
-    FeatureItem.localized(
       id: 'voice-input',
       title: (l10n) => l10n.catalogVoiceInput,
       summary: (l10n) => l10n.catalogVoiceInputSummary,
       icon: AppIcons.voice,
       action: _backToChat,
-      // l10n:keep DSH Web plugin title aliases used for deep-link matching
-      web: const DshWebTarget(pluginItem: ['语音输入', 'Voice input']),
     ),
   ]),
   FeatureSection.localized((l10n) => l10n.catalogCommunitySharingSection, [
@@ -369,14 +303,6 @@ final featureSections = <FeatureSection>[
       icon: AppIcons.community,
       tile: FeatureKind.community,
       native: (_) => communityPage(),
-    ),
-    FeatureItem.localized(
-      id: 'ds-bot',
-      title: (_) => 'DS Bot',
-      summary: (l10n) => l10n.catalogBotSummary,
-      icon: AppIcons.bot,
-      requiresDsh: true,
-      native: (_) => const BotsPage(),
     ),
     FeatureItem.localized(
       id: 'share-profile',
@@ -410,35 +336,10 @@ final featureSections = <FeatureSection>[
       requiresDsh: true,
       native: (_) => const WorkspacesPage(),
     ),
-    FeatureItem.localized(
-      id: 'web',
-      title: (l10n) => l10n.commonWeb,
-      summary: (l10n) => l10n.catalogWebSummary,
-      icon: AppIcons.webApp,
-      requiresDsh: true,
-      web: const DshWebTarget(),
-    ),
   ]),
   // The same pages as in 设置 (one home, one name), for people who look
   // here first; 全部设置 follows them (AllFeaturesPage).
   FeatureSection.localized((l10n) => l10n.commonSettings, [
-    FeatureItem.localized(
-      id: 'models',
-      title: (l10n) => l10n.catalogModels,
-      summary: (l10n) => l10n.catalogModelsSummary,
-      icon: AppIcons.providers,
-      tile: FeatureKind.models,
-      requiresDsh: true,
-      native: (_) => const ProvidersPage(),
-    ),
-    FeatureItem.localized(
-      id: 'permission',
-      title: (l10n) => l10n.catalogPermission,
-      summary: (l10n) => l10n.catalogPermissionSummary,
-      icon: AppIcons.permissions,
-      requiresDsh: true,
-      native: (id) => PermissionPage(sessionId: id),
-    ),
     FeatureItem.localized(
       id: 'phone',
       title: (l10n) => l10n.catalogPhoneControl,
@@ -545,54 +446,5 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
   final community = ref.watch(slimModeProvider.select((s) => s.shows(SlimFeature.community)));
   final sections = community ? base : _withoutCommunity(base);
   if (!ref.watch(dshFeaturesAvailableProvider)) return _withoutDsh(sections);
-  final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.page)));
-  final items = plan.visible;
-  if (items.isEmpty) return sections;
-  final bundles = ref.watch(installedPluginsProvider.select((s) => s.value));
-  final inventory = ref.watch(seatInventoryProvider);
-  final panels = [
-    for (final item in items)
-      pluginPanelFeature(
-        item,
-        bundles: bundles,
-        inventory: inventory,
-        // A native panel's plugin may have declared a title of its own.
-        owner: item.mode == SeatMode.native ? ref.watch(nativePluginTitleProvider(item.occupant.package)) : null,
-      ),
-  ];
-  return [
-    for (final section in sections)
-      section.items.any((item) => item.id == 'plugins')
-          ? FeatureSection.localized(
-              (l10n) => l10n.catalogPlugins,
-              [...section.items, ...panels],
-              note: section.note,
-              id: section.id,
-            )
-          : section,
-  ];
+  return sections;
 });
-
-/// One plugin panel as an entry: its native or island page, or DSH Web (the
-/// card then says 「网页版」) when neither can come up. [owner] is the
-/// plugin's name for people (its declared title); a package name is never
-/// shown: then the card just says 「插件面板」.
-FeatureItem pluginPanelFeature(SeatItem item, {List<PluginBundle>? bundles, SeatInventory? inventory, String? owner}) {
-  final o = item.occupant;
-  final bundle = seatBundleOf(bundles, o.package);
-  // The panel's name is on its sidebar entry; `main` itself has none.
-  final title = seatEntryTitle(o, inventory: inventory, bundle: bundle);
-  final by = owner ?? bundle?.title() ?? o.package;
-  final named = by.trim().isNotEmpty && by != o.package && by != title;
-  final native = inventory?.nativePanel(o.package, o.cell);
-  final page = SeatRequest(slot: Slots.main, placement: SeatPlacement.page, package: o.package, cell: o.cell);
-  return FeatureItem.localized(
-    id: 'plugin-panel:${o.package}#${o.cell}',
-    title: (_) => title,
-    summary: (l10n) => named ? by : l10n.catalogPluginPanel,
-    icon: nativeIcon(native?.icon) ?? AppIcons.plugin,
-    requiresDsh: true,
-    native: item.mode == SeatMode.webLink ? null : (_) => PluginSeatPage(title: title, request: page),
-    web: item.mode == SeatMode.webLink ? seatWebTarget(o, bundle: bundle) : null,
-  );
-}

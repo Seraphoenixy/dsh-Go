@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../runtime/runtime_bridge.dart' show RuntimePhase;
 import '../../runtime/runtime_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
 import '../common/status_dot.dart';
-import '../engine/engine_status.dart';
 import '../theme/app_icons.dart';
 
 /// Dot + words for a host's state. Colour is never the only signal.
@@ -35,8 +35,8 @@ class HostStatusView {
 /// Live status of [host]: the engine for 本机, the link for remote hosts.
 HostStatusView watchHostStatus(WidgetRef ref, HostRef host, {bool showRelayPath = false}) {
   if (host.isLocal) {
-    final view = EngineStatusView.of(ref.watch(localRuntimeProvider));
-    return HostStatusView(view.tone, view.label);
+    final phase = ref.watch(localRuntimeProvider).status.phase;
+    return HostStatusView(phase == RuntimePhase.running ? StatusTone.ok : StatusTone.idle, phase.name);
   }
   final snapshot = ref.watch(hostLinkStatusProvider(host));
   final status = (snapshot.isLoading || snapshot.hasError ? null : snapshot.value) ?? HostLinkStatus.idle;

@@ -10,7 +10,7 @@ import 'connection_state.dart' show activeConnectionProvider;
 /// The active Host's recovery view; null when it has none to show or does
 /// not offer one (an older Host, a tunnel without the endpoint).
 final sessionAutoResumeProvider = StreamProvider.autoDispose<SessionAutoResumeView?>((ref) async* {
-  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
+  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.hasDsh == true ? c.value!.client : null));
   if (client == null) {
     yield null;
     return;

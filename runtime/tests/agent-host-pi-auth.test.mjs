@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { AgentLogin } from '../agent-host/lib/agents/login.js';
-import { AgentHub } from '../bridge/dsh-go-bridge/lib/agents/hub.js';
-import { createAgentCommands, runAgentCommand } from '../bridge/dsh-go-bridge/lib/agents/commands.js';
+import { AgentHub } from '../agent-host/lib/agents/hub.js';
+import { createAgentCommands, runAgentCommand } from '../agent-host/lib/agents/commands.js';
 
-const vendor = await import('../bridge/dsh-go-bridge/lib/vendor/agent-backends/agent-backends.mjs');
+const vendor = await import('../agent-host/lib/vendor/agent-backends/agent-backends.mjs');
 
 // Credentials live in <agent dir>/auth.json as { provider: type }. `calls` records
 // what the SDK was asked; `<pid>.pid` appears once a login has started.

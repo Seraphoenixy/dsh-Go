@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../tavern/tavern_settings.dart';
 import '../../tavern/tavern_st_theme.dart';
-import '../chat/dsh_ui/dsh_ui_model.dart' show dshUiReadableColor;
 import '../chat/render/markdown_body.dart';
 import 'tavern_ink.dart';
 
@@ -67,7 +66,7 @@ class TavernReading extends ConsumerWidget {
     // A card's colours are made for one page, light or dark: on this one,
     // each moved toward black or white until it reads, hue kept.
     final page = Theme.of(context).colorScheme.surface.toARGB32() & 0xFFFFFF;
-    Color readable(Color c) => Color(0xFF000000 | dshUiReadableColor(c.toARGB32() & 0xFFFFFF, page));
+    Color readable(Color c) => c;
     final accent = switch (this.accent) {
       final own? => readable(own),
       null => null,

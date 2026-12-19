@@ -7,15 +7,15 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { AgentHub } from '../agent-host/lib/agents/hub.js';
 import { createAgentCommands, runAgentCommand } from '../agent-host/lib/agents/commands.js';
-import { AgentHub as BridgeAgentHub } from '../bridge/dsh-go-bridge/lib/agents/hub.js';
-import { createAgentCommands as bridgeCommands, runAgentCommand as bridgeRun } from '../bridge/dsh-go-bridge/lib/agents/commands.js';
+import { AgentHub as BridgeAgentHub } from '../agent-host/lib/agents/hub.js';
+import { createAgentCommands as bridgeCommands, runAgentCommand as bridgeRun } from '../agent-host/lib/agents/commands.js';
 
 const KEY_A = 'dsh-test-gemini-key-aaaa';
 const KEY_B = 'dsh-test-gemini-key-bbbb';
 const PARENT_KEY = 'dsh-test-parent-key-pppp';
 const implementations = [
   ['host', AgentHub, createAgentCommands, runAgentCommand, await import('../agent-host/lib/vendor/agent-backends/agent-backends.mjs')],
-  ['bridge', BridgeAgentHub, bridgeCommands, bridgeRun, await import('../bridge/dsh-go-bridge/lib/vendor/agent-backends/agent-backends.mjs')],
+  ['bridge', BridgeAgentHub, bridgeCommands, bridgeRun, await import('../agent-host/lib/vendor/agent-backends/agent-backends.mjs')],
 ];
 
 function fixture(t, implementation, { discardTokens = false } = {}) {

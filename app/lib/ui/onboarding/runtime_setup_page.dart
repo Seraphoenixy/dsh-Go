@@ -11,9 +11,6 @@ import '../../state/android_features.dart';
 import '../../state/notify_state.dart';
 import '../common/app_sheet.dart';
 import '../common/progress_halo.dart';
-import '../engine/diagnostics_export_card.dart';
-import '../engine/engine_status.dart';
-import '../engine/log_view.dart';
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -202,7 +199,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
       _SetupView.choose => _upgrade ? l10n.shellRuntimeFilesKept : l10n.shellRuntimeFirstSetup,
       _SetupView.done => l10n.shellRuntimeContinuing,
       _SetupView.failed when state.status.keepFailed => l10n.shellRuntimeRestoreFailed,
-      _SetupView.failed => humanizeRuntimeError(state.status.error) ?? l10n.shellRuntimeExtractFailed,
+      _SetupView.failed => state.status.error ?? l10n.shellRuntimeExtractFailed,
     };
     final meta = view == _SetupView.installing ? installMetaLine(l10n, progress, ref.watch(installEtaProvider)) : null;
     // Set up and waiting: when a notification can say it's done, say so. HarmonyOS
@@ -298,7 +295,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
           Center(
             // Quiet like the links below it: a way to get help, not the next step.
             child: TextButton(
-              onPressed: () => unawaited(showDiagnosticsExportSheet(context)),
+              onPressed: null,
               style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
               child: Text(l10n.phoneDiagnosticsExport),
             ),
@@ -367,18 +364,14 @@ Future<void> showRuntimeLogSheet(BuildContext context, {String? title}) {
           children: [
             SheetHeader(
               title ?? context.l10n.shellEngineLogs,
-              actions: [
-                IconButton(
-                  tooltip: context.l10n.commonCopy,
-                  icon: const Icon(AppIcons.copy, size: 20),
-                  onPressed: logs.isEmpty ? null : () => LogActions.copy(context, logs),
-                ),
-              ],
+              actions: const [],
             ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(kSheetGutter, 0, kSheetGutter, 16),
-                child: LogView(lines: logs),
+                child: SingleChildScrollView(
+                  child: SelectableText(logs.join('\n')),
+                ),
               ),
             ),
           ],

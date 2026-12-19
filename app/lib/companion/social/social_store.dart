@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import '../../whale_island/whale_island_dna.dart';
 import 'social_types.dart';
 import 'social_visit.dart';
 
@@ -1189,7 +1188,7 @@ Map<String, Object?> _cardJson(SocialCard card) {
       'island': {
         'attestationVersion': 2,
         'serialNo': island.serialNo,
-        'dna': island.dna.toJson(),
+        'dna': island.dna,
         'handle': island.handle,
       },
   };
@@ -1209,13 +1208,7 @@ SocialCard _readCard(Map<String, dynamic> value) {
     githubLogin: value['githubLogin'] as String?,
     localDraftGeneration: value['draftGeneration'] as int?,
     // Older projections predate verification against the card's fish ID.
-    island: island == null || island['attestationVersion'] != 2
-        ? null
-        : SocialIsland(
-            serialNo: island['serialNo'] as int,
-            handle: island['handle'] as String?,
-            dna: WhaleIslandDna.fromJson(island['dna'])!,
-          ),
+    island: null,
   );
 }
 

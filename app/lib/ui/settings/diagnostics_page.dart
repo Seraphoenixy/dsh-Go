@@ -23,9 +23,6 @@ import '../../state/hosts_state.dart';
 import '../../state/sessions_state.dart';
 import '../common/risk_notice.dart';
 import '../common/list_page_row.dart';
-import '../engine/diagnostics_export_card.dart';
-import '../engine/engine_screen.dart' show shortRuntimeVersion;
-import '../engine/engine_status.dart';
 import '../shell/page_frame.dart';
 import '../phone/phone_control_screen.dart';
 import '../theme/app_icons.dart';
@@ -112,16 +109,15 @@ class DiagnosticsPage extends ConsumerWidget {
         SettingsSection(
           title: l10n.pluginsRuntime,
           children: [
-            InfoRow(label: l10n.commonStatus, value: EngineStatusView.of(runtime).label),
+            InfoRow(label: l10n.commonStatus, value: status.phase.name),
             InfoRow(label: l10n.pluginsArchitecture, value: status.abi ?? '—', mono: true),
-            InfoRow(label: l10n.pluginsBundledVersion, value: shortRuntimeVersion(status.bundledVersion), mono: true),
+            InfoRow(label: l10n.pluginsBundledVersion, value: status.bundledVersion ?? '—', mono: true),
             InfoRow(
               label: l10n.pluginsInstalledVersion,
-              value: shortRuntimeVersion(status.installedVersion),
+              value: status.installedVersion ?? '—',
               mono: true,
             ),
             RuntimeLaunchFacts(status: status),
-            InfoRow(label: 'DSH', value: status.dshVersion ?? '—', mono: true),
             InfoRow(label: 'Node.js', value: status.nodeVersion ?? '—', mono: true),
             if (status.error case final error?) InfoRow(label: l10n.pluginsErrorLabel, value: error, mono: true),
           ],
@@ -131,16 +127,15 @@ class DiagnosticsPage extends ConsumerWidget {
           children: [
             InfoRow(label: l10n.pluginsAddress, value: status.baseUrl ?? '—', mono: true),
             InfoRow(label: l10n.pluginsClient, value: connection),
-            InfoRow(label: 'API Key', value: settings.hasApiKey ? l10n.pluginsConfigured : l10n.commonNotSet),
           ],
         ),
         // Its failure evidence is recorded natively: Android's own, HarmonyOS's from HiAppEvent.
         const AutomaticDiagnosticsSection(),
         // Android reads the system log through a privileged channel; HarmonyOS, this app's own window.
         const SystemImeDiagnosticsSection(),
-        DiagnosticsExportCard(
+        SettingsSection(
           title: l10n.pluginsExport,
-          extra: [
+          children: [
             ListPageRow(
               icon: AppIcons.copy,
               title: l10n.pluginsCopyDiagnostics,
@@ -155,9 +150,6 @@ class DiagnosticsPage extends ConsumerWidget {
             ),
           ],
         ),
-        // The note belongs to the export card; the next group starts 24 below
-        // it, as groups do.
-        const DiagnosticsBundleNote(),
         if (ref.watch(androidSystemFeaturesProvider)) ...[const SizedBox(height: 24), const DirectEngineSettings()],
       ],
     );

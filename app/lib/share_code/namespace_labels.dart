@@ -14,8 +14,6 @@ Map<String, String> get _labels => {
   'llm-deepseek-account': appL10n.pluginsNamespaceAccountModel,
   'llm-pi-ai': appL10n.pluginsNamespaceCustomModels,
   'web': appL10n.pluginsNamespaceNetwork,
-  'web-search-deepseek': appL10n.pluginsNamespaceWebSearch,
-  'web-deepseek-api': appL10n.pluginsNamespaceSearchApi,
   'bash-sandbox': appL10n.pluginsNamespaceCommands,
   'permission': appL10n.pluginsNamespacePermissions,
   'session-log-deepseek': appL10n.pluginsNamespaceChatLog,

@@ -20,8 +20,6 @@
   "pluginsNamespaceAccountModel": "Модель аккаунта DeepSeek",
   "pluginsNamespaceCustomModels": "Свой сервис моделей",
   "pluginsNamespaceNetwork": "Доступ в интернет",
-  "pluginsNamespaceWebSearch": "Поиск в сети",
-  "pluginsNamespaceSearchApi": "API веб-поиска",
   "pluginsNamespaceCommands": "Выполнение команд",
   "pluginsNamespacePermissions": "Разрешения",
   "pluginsNamespaceChatLog": "Журнал чата",

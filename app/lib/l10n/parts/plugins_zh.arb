@@ -27,8 +27,6 @@
   "pluginsNamespaceAccountModel": "DeepSeek 账号模型",
   "pluginsNamespaceCustomModels": "自定义模型服务",
   "pluginsNamespaceNetwork": "联网",
-  "pluginsNamespaceWebSearch": "联网搜索",
-  "pluginsNamespaceSearchApi": "联网搜索接口",
   "pluginsNamespaceCommands": "命令执行",
   "pluginsNamespacePermissions": "权限",
   "pluginsNamespaceChatLog": "对话日志",

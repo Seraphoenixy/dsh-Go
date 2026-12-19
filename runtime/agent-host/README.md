@@ -62,9 +62,11 @@ agent-host 可以在没有安装或启动 DSH 的主机上独立使用。DSH 是
 
 ## 可选的 DSH 对端
 
-每次打开新的 agent 进程时，host 读取 `$DSH_HOME/dsh-go/ask.json`；未设置
-`DSH_HOME` 时使用 `~/.dsh/dsh-go/ask.json`。描述文件由 DSH 的桥发布，只有
-`url` 和 `token`。读取不到可用描述时，会话仍正常打开。
+独立 host 默认不装配 `ask_dsh`。嵌入方需要时向 `startAgentHost` 传入
+`mcpServers` 回调（例如 `dshMcpServers`），由该回调在每次打开新的 agent
+进程时读取 `$DSH_HOME/dsh-go/ask.json`；未设置 `DSH_HOME` 时使用
+`~/.dsh/dsh-go/ask.json`。描述文件由 DSH 的桥发布，只有 `url` 和 `token`。
+读取不到可用描述时，会话仍正常打开。
 
 读到描述的新会话获得 stdio MCP 服务 `dsh`，工具为 `ask_dsh`。DSH 可以晚于
 agent-host 启动；之后新开的会话会发现它，已经运行的会话保持原来的工具配置。

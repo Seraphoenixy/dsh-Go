@@ -14,7 +14,6 @@ import '../l10n/l10n.dart';
 import '../share_hosted/hosted_config.dart' show shareHostOrigin;
 import '../share_hosted/hosted_link.dart' show hostedOrigins;
 import '../state/plugins_state.dart';
-import '../ui/plugins/plugin_detail_sheet.dart' show showMarketPluginSheet;
 import 'link_router.dart';
 
 final _packageName = RegExp(r'^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$');
@@ -66,7 +65,7 @@ Future<bool> openMarketPluginLink(BuildContext context, Uri uri) async {
       messenger?.showSnackBar(SnackBar(content: Text(l10n.marketLinkNotFound(name))));
       return true;
     }
-    unawaited(showMarketPluginSheet(context, entry));
+    return true;
   } on Object catch (error) {
     messenger?.showSnackBar(
       SnackBar(content: Text(error is MarketFetchException ? error.message : l10n.pluginsMarketInvalid)),

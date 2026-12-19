@@ -11,7 +11,6 @@ const pluginNamespaceTitlesZh = <String, String>{
   'agent-teams': '代理团队',
   'mobile-access': '移动端访问',
   'anime-find': '番剧搜索',
-  'dsh-media': '图像与视频',
   'univer': '表格与文档',
   'speech-to-text-sensevoice': 'SenseVoice 本地识别',
 };
@@ -176,17 +175,6 @@ const pluginNamespaceCopyZh = <String, Map<String, FieldCopy>>{
     'sources': FieldCopy(label: '启用的搜索源'),
     'streamEnabled': FieldCopy(label: '启用流媒体在线播放'),
     'streamRules': FieldCopy(label: '流媒体规则', hint: 'CSS、XPath 或取址脚本'),
-  },
-  // @ccch1mneyyy/dsh-media 0.2.1; bundle row: dsh-media.
-  'dsh-media': {
-    'services': FieldCopy(label: '媒体服务'),
-    'defaults.serviceId': FieldCopy(label: '默认服务 ID', hint: '留空使用首个已配置服务'),
-    'defaults.modelId': FieldCopy(label: '默认模型 ID', hint: '留空使用所选服务首项'),
-    'limits.maxVideoBytes': FieldCopy(label: '视频原件字节上限'),
-    'limits.maxImages': FieldCopy(label: '单次图片张数上限'),
-    'limits.maxImageBytes': FieldCopy(label: '单张原件字节上限'),
-    'limits.maxResponseBytes': FieldCopy(label: '服务响应字节上限'),
-    'limits.maxTotalImageBytes': FieldCopy(label: '单次原件总字节上限'),
   },
   // dsh-univer-office 0.3.9; bundle row: univer.
   'univer': {

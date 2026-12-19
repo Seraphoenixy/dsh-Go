@@ -24,7 +24,6 @@ import '../../../media/gallery.dart' show imageProviderBytes;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../artifact_preview.dart';
-import '../media/media_paths.dart';
 import '../widgets/image_actions.dart';
 import '../widgets/image_gallery.dart' show ViewerImage;
 
@@ -683,15 +682,6 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
         : null;
     _galleryImage = null;
     _workspaceGallery = false;
-    // A media card above already shows this file: not a second time. Only
-    // for a conversation already open (a previewed file never starts one).
-    if (_source is WorkspaceImageSource &&
-        _sessionId != null &&
-        _path != null &&
-        ref.exists(chatProvider(_sessionId!))) {
-      final shown = ref.watch(sessionMediaPathsProvider(_sessionId!));
-      if (shownInMediaCard(shown, _path!)) return const SizedBox.shrink();
-    }
     final name = imageDisplayName(widget.url);
     Widget placeholder() => _emojiSide == null
         ? _ImagePlaceholder(size: _knownSizes[_sizeKey], hint: _hint)

@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { AgentHub as HostHub } from '../agent-host/lib/agents/hub.js';
-import { AgentHub as BridgeHub } from '../bridge/dsh-go-bridge/lib/agents/hub.js';
+import { AgentHub as BridgeHub } from '../agent-host/lib/agents/hub.js';
 import { createAgentCommands as hostCommands } from '../agent-host/lib/agents/commands.js';
-import { createAgentCommands as bridgeCommands } from '../bridge/dsh-go-bridge/lib/agents/commands.js';
+import { createAgentCommands as bridgeCommands } from '../agent-host/lib/agents/commands.js';
 import { createAgentRoutes as hostRoutes } from '../agent-host/lib/agents/routes.js';
-import { createAgentRoutes as bridgeRoutes } from '../bridge/dsh-go-bridge/lib/agents/routes.js';
+import { createAgentRoutes as bridgeRoutes } from '../agent-host/lib/agents/routes.js';
 
 function fixture(t, Hub, commands) {
   const root = mkdtempSync(join(tmpdir(), 'agent-selective-detection-'));

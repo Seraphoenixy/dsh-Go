@@ -566,7 +566,7 @@ void _evictSessionThumbnails(Uint8List bytes) {
 /// thumbnails of sent messages. Dropped once no bubble shows it.
 final sessionImageProvider = FutureProvider.autoDispose.family<Uint8List, (String, ImageAttachment)>((ref, key) async {
   final (sessionId, attachment) = key;
-  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
+  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.hasDsh == true ? c.value!.client : null));
   if (client == null) throw StateError(appL10n.commonNotConnected);
   // Scrolling a bubble out and back shouldn't refetch; let it go a bit later.
   final link = ref.keepAlive();

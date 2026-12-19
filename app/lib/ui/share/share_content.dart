@@ -11,7 +11,6 @@ import '../../share_code/conversation_redact.dart' show redactText;
 import '../../state/app_notes.dart';
 import '../../state/chat_state.dart';
 import '../../update/update_config.dart' show updateRepo;
-import '../chat/dsh_ui/dsh_ui.dart';
 import '../chat/run_info.dart' show formatSpan;
 
 /// The project page every card's QR code and footer point at.
@@ -309,7 +308,7 @@ bool _closes(String line, String fence) {
 /// shown, so they are kept as written); without, each becomes its alt text,
 /// for Markdown drawn where no picture can load.
 String shareMarkdown(String markdown, {bool images = false}) {
-  final plain = dshUiPlainText(markdown);
+  final plain = markdown;
   // Pictures are set aside while the text is masked: a long `data:` payload
   // must not be taken for a key.
   final kept = <String>[];
@@ -557,9 +556,7 @@ TurnTrace? turnOf(List<TurnTrace> turns, int? seq) {
 /// A prompt worth putting on a card: text or pictures, not the tap that
 /// answered a visual reply.
 bool _isPrompt(ChatItem item) =>
-    item is UserChatItem &&
-    (item.text.trim().isNotEmpty || item.images.isNotEmpty) &&
-    dshUiReplyChip(item.text) == null;
+    item is UserChatItem && (item.text.trim().isNotEmpty || item.images.isNotEmpty);
 
 /// The prompt a reply answers: the nearest person-typed message above it
 /// (answers to visual replies are skipped, they are a tap, not a question).

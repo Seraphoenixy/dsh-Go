@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../companion/social/social_identity.dart';
 import '../update/update_config.dart' show updateRepo;
-import '../whale_island/whale_island_client.dart';
 import '../workshop/workshop_models.dart';
 import 'easter_egg_state.dart';
 import 'star_prompt.dart';
@@ -33,30 +32,20 @@ class StargazerVerifyState {
   final bool syncingClaim;
 
   /// Non-null when Star `204` succeeded but `/api/island/claim` could not complete.
-  final WhaleIslandClaimError? claimError;
+  final Object? claimError;
 }
 
 /// Injectable backend check for widget tests; defaults to real `GitHubDeviceFlow.checkRepoStarred`.
 typedef StargazerRepoCheck = Future<({bool starred, int? starredAtMs})> Function(Ref ref, String token);
 
 /// Injectable Whale Island claim call for tests; defaults to `WhaleIslandClient.claim`.
-typedef WhaleIslandClaimCheck = Future<WhaleIslandClaimResult> Function(Ref ref, String token);
+typedef WhaleIslandClaimCheck = Future<Object?> Function(Ref ref, String token);
 
 final stargazerRepoCheckProvider = Provider<StargazerRepoCheck>((_) {
   return (ref, token) => ref.read(workshopGitHubProvider).checkRepoStarred(token, updateRepo);
 });
 
-final whaleIslandClaimProvider = Provider<WhaleIslandClaimCheck>((_) {
-  return (ref, token) async {
-    final client = ref.read(whaleIslandClientProvider);
-    final identityState = ref.read(socialIdentityProvider);
-    if (identityState.hasError && !identityState.isLoading) {
-      ref.invalidate(socialIdentityProvider);
-    }
-    final identity = await ref.read(socialIdentityProvider.future);
-    return client.claim(token, fishId: identity.fishId);
-  };
-});
+final whaleIslandClaimProvider = Provider<WhaleIslandClaimCheck>((_) => (ref, token) async => null);
 
 final stargazerVerifyProvider = NotifierProvider.autoDispose<StargazerVerifyController, StargazerVerifyState>(
   StargazerVerifyController.new,
@@ -147,39 +136,13 @@ class StargazerVerifyController extends Notifier<StargazerVerifyState> {
             ? StargazerVerifyPhase.verified
             : StargazerVerifyPhase.authRequired,
         checkedLogin: login,
-        claimError: WhaleIslandClaimError.unauthorized,
       );
       return false;
     }
 
-    state = StargazerVerifyState(phase: StargazerVerifyPhase.verified, checkedLogin: login, syncingClaim: true);
-    final claimError = await _claimIsland(credential.token);
-    if (!ref.mounted) return claimError == null;
-    if (claimError == WhaleIslandClaimError.unauthorized) {
-      await ref.read(workshopAccountProvider.notifier).markInvalid();
-    }
-    if (!ref.mounted) return claimError == null;
-    state = StargazerVerifyState(
-      phase: StargazerVerifyPhase.verified,
-      checkedLogin: login,
-      syncingClaim: false,
-      claimError: claimError,
-    );
-    return claimError == null;
+    state = StargazerVerifyState(phase: StargazerVerifyPhase.verified, checkedLogin: login, syncingClaim: false);
+    return true;
   }
 
-  Future<WhaleIslandClaimError?> _claimIsland(String token) async {
-    try {
-      final claim = await ref.read(whaleIslandClaimProvider)(ref, token);
-      if (!ref.mounted) return null;
-      final egg = ref.read(easterEggProvider.notifier);
-      await egg.ready;
-      egg.recordWhaleIslandClaim(claim);
-      return null;
-    } on WhaleIslandClaimException catch (e) {
-      return e.error;
-    } on Object {
-      return WhaleIslandClaimError.networkError;
-    }
-  }
+  Future<Object?> _claimIsland(String token) async => null;
 }
