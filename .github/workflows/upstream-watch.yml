@@ -1,0 +1,112 @@
+# 定时只读检查上游 ccch1mneyyy/dsh-Go 变更并按 tooling/upstream/policy.json 分类输出摘要。
+# 只读：不修改源码、不自动合并、不自动升级依赖、不推送分支。
+name: Upstream Watch
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository != 'ccch1mneyyy/dsh-Go'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository (tooling only, blob:none)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: tooling
+          persist-credentials: false
+
+      - name: Fetch upstream and classify changes
+        id: scan
+        run: |
+          set -euo pipefail
+          BASE_SHA="$(python3 -c "import json; print(json.load(open('tooling/upstream/policy.json'))['last_synced_upstream_sha'])")"
+          git remote add upstream https://github.com/ccch1mneyyy/dsh-Go.git
+          git fetch --no-tags --filter=blob:none upstream main
+
+          TARGET_SHA="$(git rev-parse --short upstream/main)"
+          COUNT="$(git rev-list --count "${BASE_SHA}..upstream/main")"
+          REPORT_FILE="$(mktemp)"
+
+          python3 -B tooling/upstream_sync.py --dry-run --base "${BASE_SHA}" --target upstream/main > "${REPORT_FILE}"
+
+          {
+            echo "### Upstream Watch (${BASE_SHA}..${TARGET_SHA})"
+            echo ""
+            echo "New commits: ${COUNT}"
+            echo ""
+            echo '```text'
+            cat "${REPORT_FILE}"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          {
+            echo "has_updates=$([[ "${COUNT}" -gt 0 ]] && echo true || echo false)"
+            echo "base_sha=${BASE_SHA}"
+            echo "target_sha=${TARGET_SHA}"
+            echo "commit_count=${COUNT}"
+            echo "report_file=${REPORT_FILE}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Create or update tracking issue
+        if: steps.scan.outputs.has_updates == 'true'
+        uses: actions/github-script@373c709c69115d41ff229c7e5df9f8788daa9553 # v9
+        env:
+          BASE_SHA: ${{ steps.scan.outputs.base_sha }}
+          TARGET_SHA: ${{ steps.scan.outputs.target_sha }}
+          COMMIT_COUNT: ${{ steps.scan.outputs.commit_count }}
+          REPORT_FILE: ${{ steps.scan.outputs.report_file }}
+        with:
+          script: |
+            const fs = require('node:fs')
+            const baseSha = process.env.BASE_SHA
+            const targetSha = process.env.TARGET_SHA
+            const commitCount = process.env.COMMIT_COUNT
+            const report = fs.readFileSync(process.env.REPORT_FILE, 'utf8').trim()
+            const titlePrefix = 'Upstream sync pending:'
+            const title = `${titlePrefix} ${baseSha}..${targetSha} (${commitCount} commits)`
+            const body = [
+              `检测到上游 \`ccch1mneyyy/dsh-Go\` 有 **${commitCount}** 个新提交（\`${baseSha}..${targetSha}\`）。`,
+              '',
+              '本工作流为只读扫描，未修改源码、未执行合并。按 `upstream-sync` skill 在独立分支完成同步与验收。',
+              '',
+              '```text',
+              report,
+              '```',
+            ].join('\n')
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo,
+              state: 'open',
+              per_page: 100,
+            })
+            const existing = issues.find((i) => !i.pull_request && i.title.startsWith(titlePrefix))
+            if (existing) {
+              await github.rest.issues.update({
+                ...context.repo,
+                issue_number: existing.number,
+                title,
+                body,
+              })
+            } else {
+              await github.rest.issues.create({
+                ...context.repo,
+                title,
+                body,
+              })
+            }
