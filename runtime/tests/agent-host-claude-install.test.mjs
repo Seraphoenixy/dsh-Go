@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -57,17 +57,18 @@ async function installFixture(options = {}) {
     const bin = join(root, 'node', 'bin');
     mkdirSync(bin, { recursive: true });
     const node = join(bin, WINDOWS ? 'node.exe' : 'node');
-    symlinkSync(process.execPath, node);
+    if (WINDOWS) copyFileSync(process.execPath, node);
+    else symlinkSync(process.execPath, node);
     if (options.npm !== false) {
       const cli = join(root, 'node', 'lib', 'node_modules', 'npm', 'bin');
       mkdirSync(cli, { recursive: true });
       writeFileSync(join(cli, 'npm-cli.js'), managerSource);
     }
-    if (options.pnpm && WINDOWS) {
-      // Windows runs no shebang scripts: a PATH entry resolving to a .cjs file runs with node.
-      writeFileSync(join(bin, 'pnpm.cjs'), managerSource);
-      symlinkSync(join(bin, 'pnpm.cjs'), join(bin, 'pnpm'));
-    } else if (options.pnpm) writeFileSync(join(bin, 'pnpm'), `#!${process.execPath}\n${managerSource}`, { mode: 0o755 });
+    if (options.pnpm) {
+      const cli = join(root, 'node', 'lib', 'node_modules', 'pnpm', 'bin');
+      mkdirSync(cli, { recursive: true });
+      writeFileSync(join(cli, 'pnpm.cjs'), managerSource);
+    }
     const body = options.disposeProbe ? `
       const {AgentHub} = await import(${JSON.stringify(hubModule)});
       const {readFileSync} = await import('node:fs');
@@ -113,8 +114,8 @@ async function installFixture(options = {}) {
       ${body}
     `;
     const { stdout } = await run(process.execPath, ['--input-type=module', '-e', script], {
-      // Only the fake managers are on PATH (Windows spells the variable Path).
-      env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH')), PATH: bin, CALLS: join(root, 'calls.jsonl'), REGISTRY: options.registry ?? '', SCOPE_REGISTRY: options.scope ?? '', FAILURE: options.failure ?? '', LIFECYCLE: options.lifecycle ? '1' : '', INSTALLED_VERSION: options.version ?? '', EXTRA_OUTPUT: options.output ?? '', STUBBORN: options.disposeProbe ? '1' : '', PID_FILE: join(root, 'installer.pid') },
+      // A nonempty PATH also enables system fallback directories such as /usr/local/bin.
+      env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH')), PATH: '', CALLS: join(root, 'calls.jsonl'), REGISTRY: options.registry ?? '', SCOPE_REGISTRY: options.scope ?? '', FAILURE: options.failure ?? '', LIFECYCLE: options.lifecycle ? '1' : '', INSTALLED_VERSION: options.version ?? '', EXTRA_OUTPUT: options.output ?? '', STUBBORN: options.disposeProbe ? '1' : '', PID_FILE: join(root, 'installer.pid') },
     });
     const calls = readFileSync(join(root, 'calls.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
     return { ...JSON.parse(stdout.trim()), calls: calls.filter(call => call.args[0] !== 'config') };
