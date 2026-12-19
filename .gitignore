@@ -4,7 +4,7 @@
 tooling/*.log
 tooling/env.sh
 tooling/shots/
-# runtime build cache and outputs (large, reproducible via runtime/build-runtime.sh)
+# local runtime build cache and outputs
 runtime/.cache/
 runtime/out*/
 runtime/.work/
