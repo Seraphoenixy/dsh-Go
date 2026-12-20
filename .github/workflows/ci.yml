@@ -110,6 +110,8 @@ jobs:
           git diff --exit-code -- app/lib/share_code/replay_viewer.g.dart
       - name: Docs hygiene
         run: python3 tooling/check_docs_hygiene.py
+      - name: Check removed upstream paths and imports
+        run: python3 -B tooling/upstream_sync.py --check-guard
       - name: Python tooling
         run: |
           if [[ "$RUNNER_NAME" == dshgo-arch* ]]; then

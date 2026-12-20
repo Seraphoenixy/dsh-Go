@@ -9,6 +9,7 @@ import 'agent_backends_scan_state.dart' show agentBackendsConnectionProvider;
 import 'connection_state.dart';
 
 abstract interface class HostDirectorySource {
+  DshClient get client;
   bool get canBrowse;
   bool get canCreate;
   Future<DirectoryLevel> list([String? path]);
@@ -18,6 +19,7 @@ abstract interface class HostDirectorySource {
 class DshHostDirectorySource implements HostDirectorySource {
   DshHostDirectorySource(this.client);
 
+  @override
   final DshClient client;
 
   @override
@@ -36,6 +38,7 @@ class DshHostDirectorySource implements HostDirectorySource {
 class AgentHostDirectorySource implements HostDirectorySource {
   AgentHostDirectorySource(this.client);
 
+  @override
   final DshClient client;
 
   @override

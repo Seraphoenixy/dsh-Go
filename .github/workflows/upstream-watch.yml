@@ -43,7 +43,7 @@ jobs:
           COUNT="$(git rev-list --count "${BASE_SHA}..upstream/main")"
           REPORT_FILE="$(mktemp)"
 
-          python3 -B tooling/upstream_sync.py --dry-run --base "${BASE_SHA}" --target upstream/main > "${REPORT_FILE}"
+          python3 -B tooling/upstream_sync.py --dry-run > "${REPORT_FILE}"
 
           {
             echo "### Upstream Watch (${BASE_SHA}..${TARGET_SHA})"

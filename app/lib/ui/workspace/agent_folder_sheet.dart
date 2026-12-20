@@ -54,7 +54,7 @@ class AgentFolderSheet extends ConsumerWidget {
       if (context.mounted) Navigator.of(context).pop();
     }
 
-    Future<void> browse(String? start) async {
+    Future<void> browse(String? start, {bool typed = false}) async {
       if (source == null || !source.canBrowse) return;
       final picked = await Navigator.of(context).push<String>(
         MaterialPageRoute(
@@ -62,18 +62,21 @@ class AgentFolderSheet extends ConsumerWidget {
             source: source,
             local: local,
             start: start,
+            typed: typed,
             confirmLabel: l10n.remoteDirectoryChoose,
           ),
         ),
       );
-      if (picked != null) await select(picked);
+      if (picked != null && context.mounted && ref.read(agentBackendsConnectionProvider) == connection) {
+        await select(picked);
+      }
     }
 
     Future<void> typePath() async {
       final path = await askFolderPath(context);
       if (path == null || !context.mounted) return;
       if (source?.canBrowse == true) {
-        await browse(path);
+        await browse(path, typed: true);
       } else {
         await select(path);
       }

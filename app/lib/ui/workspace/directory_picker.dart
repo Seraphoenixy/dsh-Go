@@ -9,11 +9,13 @@
 import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../runtime/local_paths.dart';
+import '../../state/agent_backends_scan_state.dart' show agentBackendsConnectionProvider;
 import '../../state/connection_state.dart';
 import '../../state/host_directory_source.dart';
 import '../../state/hosts_state.dart' show HostKind;
@@ -134,10 +136,7 @@ class DirectoryLocationsSheet extends ConsumerWidget {
     final phoneStorage = ref.watch(settingsProvider.select((s) => s.phoneStorage));
     final hostSource = source ?? dshHostDirectorySource(conn);
     final storedRecent = ref.watch(workspacePrefsProvider.select((p) => p.recent));
-    final List<String> recentPaths = [
-      ...?recent,
-      if (recent == null) ...storedRecent,
-    ];
+    final List<String> recentPaths = [...?recent, if (recent == null) ...storedRecent];
     final shortcuts = directoryShortcuts(local: local, phoneStorage: phoneStorage, workingDir: conn?.workingDirectory);
     final canBrowse = hostSource?.canBrowse ?? false;
     final known = {for (final s in shortcuts) ?s.path};
@@ -146,11 +145,12 @@ class DirectoryLocationsSheet extends ConsumerWidget {
         if (!known.contains(p)) p,
     ];
 
-    Future<void> browse(String? path) async {
+    Future<void> browse(String? path, {bool typed = false}) async {
       final navigator = Navigator.of(context);
       final route = _DirectoryPickerRoute<String>(
         builder: (_) => DirectoryBrowserPage(
           start: path,
+          typed: typed,
           confirmLabel: confirmLabel,
           source: hostSource,
           local: local,
@@ -161,7 +161,7 @@ class DirectoryLocationsSheet extends ConsumerWidget {
       onRouteChanged?.call(route, null);
       final picked = await navigator.push(route);
       onRouteChanged?.call(route, null);
-      if (picked != null && navigator.mounted) navigator.pop(picked);
+      if (picked != null && context.mounted && navigator.mounted) navigator.pop(picked);
     }
 
     Future<void> typePath() async {
@@ -169,7 +169,7 @@ class DirectoryLocationsSheet extends ConsumerWidget {
       if (path == null || !context.mounted) return;
       // Without the browser the typed folder is the answer; the host checks it.
       if (canBrowse) {
-        await browse(path);
+        await browse(path, typed: true);
       } else {
         Navigator.of(context).pop(path);
       }
@@ -253,6 +253,7 @@ final _driveRoot = RegExp(r'^[A-Za-z]:[\\/]$');
 /// Asks for an absolute folder path, as the host writes it.
 Future<String?> askFolderPath(
   BuildContext context, {
+  String? confirm,
   void Function(ModalRoute<Object?> route, Route<dynamic>? nextRoute)? onRouteChanged,
 }) async {
   final l10n = context.l10n;
@@ -260,14 +261,14 @@ Future<String?> askFolderPath(
     context,
     title: l10n.remoteDirectoryEnterPath,
     hint: localWorkspaceDir,
-    confirm: l10n.remoteDirectoryGo,
+    confirm: confirm ?? l10n.remoteDirectoryGo,
     mono: true,
     onRouteChanged: onRouteChanged,
     keyboardType: TextInputType.url,
     validate: (v) => v.startsWith('/') || _drivePath.hasMatch(v) ? null : l10n.remoteDirectoryAbsolutePath,
   );
   if (path == null || _driveRoot.hasMatch(path)) return path;
-  return path.length > 1 && path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+  return path.length > 1 && (path.endsWith('/') || path.endsWith(r'\')) ? path.substring(0, path.length - 1) : path;
 }
 
 /// Asks for a new folder's name.
@@ -316,6 +317,7 @@ class DirectoryBrowserPage extends ConsumerStatefulWidget {
   const DirectoryBrowserPage({
     super.key,
     this.start,
+    this.typed = false,
     this.confirmLabel,
     this.source,
     this.local,
@@ -324,6 +326,7 @@ class DirectoryBrowserPage extends ConsumerStatefulWidget {
 
   /// Folder to open first; null opens the host's home folder.
   final String? start;
+  final bool typed;
   final String? confirmLabel;
 
   /// Folder source; null uses the active connection's DSH directoryPicker.
@@ -344,6 +347,7 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
   HostConnection? _sourceConnection;
   Object? _error;
   bool _busy = false;
+  bool _pickingSystem = false;
   bool _showHidden = false;
 
   /// Folders walked through, for 「返回」 one level at a time.
@@ -367,6 +371,38 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
 
   void _toast(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
 
+  bool get _unavailable =>
+      _error is DshRemoteException && (_error as DshRemoteException).code == WorkspaceErrors.pickerUnavailable;
+
+  // A direct Agent Host can have a different client from the active DSH connection.
+  HostConnection? _owner(HostDirectorySource source) {
+    final connection = source is AgentHostDirectorySource
+        ? ref.read(agentBackendsConnectionProvider)
+        : ref.read(activeConnectionProvider).value;
+    return identical(connection?.client, source.client) ? connection : null;
+  }
+
+  Future<void> _pickFallback(HostDirectorySource source) async {
+    if (_pickingSystem) return;
+    final owner = _owner(source);
+    if (owner == null) return;
+    _pickingSystem = true;
+    try {
+      final path = owner.isThisComputer
+          ? await FilePicker.getDirectoryPath(
+              dialogTitle: context.l10n.remoteDirectoryPickerTitle,
+              initialDirectory: widget.start,
+            )
+          : await askFolderPath(context, confirm: widget.confirmLabel, onRouteChanged: widget.onRouteChanged);
+      if (path == null || path.isEmpty || !mounted || _owner(source) != owner) return;
+      if (ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop(path);
+    } catch (e) {
+      if (mounted) _toast(workspaceErrorText(e));
+    } finally {
+      _pickingSystem = false;
+    }
+  }
+
   /// Lists [path]; keeps the current level on screen until it arrives.
   Future<void> _open(String? path, {bool record = true}) async {
     final source = _resolveSource();
@@ -387,6 +423,15 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
       if (!mounted) return;
       if (_level == null) {
         setState(() => _error = e);
+        final owner = _owner(source);
+        if (_unavailable && owner != null && ModalRoute.of(context)?.isCurrent == true) {
+          if (widget.typed) {
+            // The host validates the typed path when creating the workspace or session.
+            Navigator.of(context).pop(path);
+          } else if (owner.isThisComputer) {
+            unawaited(_pickFallback(source));
+          }
+        }
       } else {
         _toast(workspaceErrorText(e));
       }
@@ -418,7 +463,8 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
       created = await source.createDirectory(level.path, name);
     } catch (e) {
       if (!mounted || _resolveSource() != source) return;
-      final unsupported = source is DshHostDirectorySource &&
+      final unsupported =
+          source is DshHostDirectorySource &&
           source.client.isOptionalEndpointAbsent(e, 'directoryPicker/createDirectory');
       _toast(
         unsupported
@@ -450,12 +496,16 @@ class _DirectoryBrowserPageState extends ConsumerState<DirectoryBrowserPage> {
 
     final Widget body;
     if (level == null && _error != null) {
-      final unavailable =
-          _error is DshRemoteException && (_error as DshRemoteException).code == WorkspaceErrors.pickerUnavailable;
+      final system = source != null && _owner(source)?.isThisComputer == true;
       body = FeatureMessage(
         icon: AppIcons.noFolder,
         title: workspaceErrorText(_error!),
-        action: unavailable ? null : (l10n.commonRetry, () => _open(widget.start, record: false)),
+        action: _unavailable && source != null
+            ? (
+                system ? l10n.remoteDirectorySystemPicker : l10n.remoteDirectoryEnterPath,
+                () => unawaited(_pickFallback(source)),
+              )
+            : (l10n.commonRetry, () => _open(widget.start, record: false)),
       );
     } else if (level == null) {
       body = const QuietSpinner();
