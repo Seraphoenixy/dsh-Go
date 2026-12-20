@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/agent_backends_scan_state.dart' show agentBackendsConnectionProvider;
+import '../../state/agent_backend_state.dart';
 import '../../state/agent_folder_state.dart';
 import '../../state/host_directory_source.dart';
 import '../common/app_sheet.dart';
@@ -34,18 +34,23 @@ class AgentFolderSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final prefs = ref.watch(agentFolderPrefsProvider);
+    final native = hasDesktopHistory(ref.watch(activeAgentBackendProvider) ?? '');
+    final prefs = native ? null : ref.watch(agentFolderPrefsProvider);
     final connection = ref.watch(agentBackendsConnectionProvider);
     final source = ref.watch(agentDirectorySourceProvider);
     final local = connection?.isLocal ?? false;
-    final selected = prefs.selected;
+    final selected = native ? ref.watch(nativeChatFolderProvider) : prefs?.selected;
     final recent = [
-      for (final path in prefs.recent)
+      for (final path in prefs?.recent ?? const <String>[])
         if (path != selected) path,
     ];
 
     Future<void> select(String? path) async {
-      await ref.read(agentFolderPrefsProvider.notifier).select(path);
+      if (native) {
+        ref.read(nativeChatFolderProvider.notifier).select(path);
+      } else {
+        await ref.read(agentFolderPrefsProvider.notifier).select(path);
+      }
       if (context.mounted) Navigator.of(context).pop();
     }
 

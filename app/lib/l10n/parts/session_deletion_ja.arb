@@ -1,4 +1,7 @@
 {
+  "agentDeleteWarning": "元の会話と関連するサブエージェントの履歴を完全に削除します。会話を共有しているデスクトップアプリにも反映されます。ワークスペースのファイルは残ります。",
+  "agentDeleteIndexPending": "会話は削除されましたが、Claude Desktop のインデックスを更新できませんでした。",
+  "agentDeleteBusy": "実行中の処理または保留中のリクエストが終了してから削除してください。",
   "shellDeletePermanently": "完全に削除",
   "shellDeleteNoUndo": "元に戻せません（アーカイブとは異なります）",
   "shellDeleteChecking": "このホストが完全削除に対応しているか確認しています…",

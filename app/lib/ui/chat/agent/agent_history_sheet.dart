@@ -12,23 +12,27 @@ import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/empty_view.dart';
+import '../../common/search_capsule.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../common/status_dot.dart';
 import '../../settings/settings_widgets.dart' show SettingsTile;
+import '../../shell/drawer/agent_session_delete.dart';
 import '../../shell/drawer/agent_session_list.dart';
+import '../../shell/drawer/agent_workspaces.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 
 /// The history of the agent on screen, [label] its name. [onPicked] runs once a
 /// session is picked and the sheet has closed.
-Future<void> showAgentHistorySheet(BuildContext context, {required String label, VoidCallback? onPicked}) async {
+Future<void> showAgentHistorySheet(BuildContext context, {String? label, VoidCallback? onPicked}) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  if (container.read(activeAgentBackendProvider) == null) return;
+  final backend = container.read(activeAgentBackendProvider);
+  if (backend == null) return;
   await showAppSheet<void>(
     context,
     isScrollControlled: true,
     builder: (sheet) => AgentHistorySheet(
-      label: label,
+      label: label ?? (backend == 'claude' ? 'Claude Code' : 'Codex'),
       onPick: (summary) {
         Navigator.of(sheet).pop();
         unawaited(container.read(agentChatProvider.notifier).resume(summary));
@@ -49,6 +53,14 @@ class AgentHistorySheet extends ConsumerStatefulWidget {
 }
 
 class _AgentHistorySheetState extends ConsumerState<AgentHistorySheet> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -64,27 +76,44 @@ class _AgentHistorySheetState extends ConsumerState<AgentHistorySheet> {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
     final list = ref.watch(agentSessionsProvider(null));
-    final rows = ref.watch(agentSessionRowsProvider(null));
+    final grouped = hasDesktopHistory(ref.watch(activeAgentBackendProvider) ?? '');
+    final all = ref.watch(agentSessionRowsProvider(null));
+    final query = _search.text.trim().toLowerCase();
+    final rows = query.isEmpty
+        ? all
+        : all
+              .where((row) => row.session.title.toLowerCase().contains(query) || row.session.cwd.toLowerCase().contains(query))
+              .toList();
     final Widget body;
     if (rows.isNotEmpty) {
-      body = SingleChildScrollView(
-        child: SheetGroup(
-          margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
-          children: [
-            for (final row in rows)
-              SettingsTile(
-                key: ValueKey(row.session.id),
-                title: row.session.title.isEmpty ? l10n.commonNewChat : row.session.title,
-                titleMaxLines: 2,
-                subtitle: switch (agentSessionDetail(row.session, path: true)) {
-                  '' => null,
-                  final detail => detail,
-                },
-                value: row.running ? const StatusDot(tone: StatusTone.busy, size: 7) : null,
-                onTap: () => widget.onPick(row.session),
-              ),
-          ],
-        ),
+      Widget section(List<AgentSessionRow> items, {String? title}) => SheetGroup(
+        title: title,
+        margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
+        children: [
+          for (final row in items)
+            SettingsTile(
+              key: ValueKey(row.session.id),
+              title: row.session.title.isEmpty ? l10n.commonNewChat : row.session.title,
+              titleMaxLines: 2,
+              subtitle: switch (agentSessionDetail(row.session, folder: !grouped, path: true)) {
+                '' => null,
+                final detail => detail,
+              },
+              value: row.running ? const StatusDot(tone: StatusTone.busy, size: 7) : null,
+              trailing: grouped ? AgentSessionDeleteButton(row: row) : null,
+              onTap: () => widget.onPick(row.session),
+            ),
+        ],
+      );
+      body = ListView(
+        shrinkWrap: true,
+        children: [
+          if (grouped)
+            for (final group in agentWorkspaces(rows))
+              section(group.rows, title: group.path.isEmpty ? l10n.remoteWorkspaceUngrouped : group.path)
+          else
+            section(rows),
+        ],
       );
     } else if (!list.loaded && !list.failed) {
       body = const AgentSessionSkeleton(shrinkWrap: true);
@@ -103,7 +132,7 @@ class _AgentHistorySheetState extends ConsumerState<AgentHistorySheet> {
       body = Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         child: Text(
-          l10n.agentBackendHistoryEmpty,
+          query.isEmpty ? l10n.agentBackendHistoryEmpty : l10n.shellNoMatchingChats,
           textAlign: TextAlign.center,
           style: TextStyle(color: colors.textTertiary),
         ),
@@ -118,6 +147,16 @@ class _AgentHistorySheetState extends ConsumerState<AgentHistorySheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetTitleBar(l10n.agentBackendHistoryTitle(widget.label)),
+            if (grouped)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
+                child: SearchCapsule(
+                  controller: _search,
+                  hint: l10n.shellSearchChats,
+                  onChanged: (_) => setState(() {}),
+                  onClear: () => setState(_search.clear),
+                ),
+              ),
             Flexible(child: body),
           ],
         ),

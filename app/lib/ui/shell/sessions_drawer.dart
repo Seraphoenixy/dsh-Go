@@ -158,8 +158,9 @@ class SessionsDrawer extends ConsumerWidget {
     final short = MediaQuery.sizeOf(context).height < WindowClass.compactHeight;
     // What WorkspaceSwitcher shows anything for: the host's workspaces, or a
     // read-only list it is keeping on screen meanwhile.
-    final switcher =
-        ref.watch(workspacesProvider.select((s) => s.ready)) || ref.watch(drawerScopeProvider)?.readOnly == true;
+    final grouped = hasDesktopHistory(ref.watch(activeAgentBackendProvider) ?? '');
+    final switcher = !grouped &&
+        (ref.watch(workspacesProvider.select((s) => s.ready)) || ref.watch(drawerScopeProvider)?.readOnly == true);
     // 精简模式: her row goes with her room, and 模式 with the last mode besides 工作
     // (网页界面 is still in 设置 › 界面).
     final companion = ref.watch(slimModeProvider.select((s) => s.shows(SlimFeature.companion)));
@@ -209,7 +210,7 @@ class SessionsDrawer extends ConsumerWidget {
       AccountNoticeCard(padding: const EdgeInsets.fromLTRB(10, 0, 10, 8), onLeave: onClose),
       SessionSearchBar(
         onClose: onClose,
-        trailing: switcher ? null : _ViewOptionsKey(onClose: onClose, besideSearch: true),
+        trailing: switcher || grouped ? null : _ViewOptionsKey(onClose: onClose, besideSearch: true),
       ),
       // Whose conversations the list below is.
       AgentEngineBar(onLeave: onClose),

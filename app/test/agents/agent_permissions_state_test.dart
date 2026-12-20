@@ -155,6 +155,80 @@ void main() {
     );
   });
 
+  for (final backend in ['claude', 'codex']) {
+    test('$backend reselects a cached conversation after Desktop appends a message', () async {
+      SharedPreferences.setMockInitialValues({});
+      final dir = await Directory.systemTemp.createTemp('native-history-');
+      final cache = AgentTranscriptCache(root: () async => dir);
+      addTearDown(() => dir.delete(recursive: true));
+      addTearDown(cache.flush);
+      final server = _FakeAgentServer();
+      server.handlers['attach'] = (req, s) => s.push({
+        'id': req['id'],
+        'ok': false,
+        'error': {'code': 'not-live', 'message': 'session closed'},
+      });
+      var count = 0;
+      server.handlers['preview'] = (req, s) {
+        count++;
+        s.push({
+          'id': req['id'],
+          'ok': true,
+          'result': {
+            'hasEarlier': count > 2,
+            'events': [
+              for (var i = 1; i <= count; i++)
+                {'type': 'user.message', 'id': 'u$i', 'seq': i, 'time': i, 'source': 'user', 'text': 'Turn $i', 'blocks': []},
+            ],
+          },
+        });
+      };
+      final client = server.client();
+      addTearDown(client.close);
+      final container = ProviderContainer(
+        overrides: [
+          activeHostProvider.overrideWith(() => _FixedHost(HostRef.thisComputer)),
+          activeAgentBackendProvider.overrideWithValue(backend),
+          agentTranscriptCacheProvider.overrideWithValue(cache),
+          agentBackendsConnectionProvider.overrideWithValue(
+            HostConnection(client: client, isLocal: false, kind: HostKind.computer, hostId: 'this'),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(agentChatProvider, (_, _) {});
+      addTearDown(sub.close);
+      await Future<void>.delayed(Duration.zero);
+      const row = AgentSessionSummary(id: 'native', title: 'Shared', cwd: '/work');
+      for (var i = 1; i <= 2; i++) {
+        await container.read(agentChatProvider.notifier).resume(row);
+        expect(sub.read().asleep, isTrue);
+        expect(cache.peek('computer.this', '$backend/native')!.last['text'], 'Turn $i');
+      }
+      expect(server.requests.where((r) => r['op'] == 'open'), isEmpty);
+      // A partial preview must not replace the native conversation.
+      server.handlers['open'] = (req, s) => s.push({
+        'id': req['id'],
+        'ok': true,
+        'result': _attachment(backend, row.id),
+      });
+      await container.read(agentChatProvider.notifier).resume(row);
+      final open = server.requests.singleWhere((r) => r['op'] == 'open');
+      expect(open['backend'], backend);
+      expect(open['target'], {'kind': 'resume', 'sessionId': row.id, 'cwd': row.cwd});
+      expect(sub.read().sessionId, row.id);
+      server.handlers['delete-session'] = (req, s) => s.push({
+        'id': req['id'],
+        'ok': true,
+        'result': {'deleted': row.id},
+      });
+      await container.read(agentChatProvider.notifier).deleteSession(row);
+      expect(sub.read().sessionId, isNull);
+      expect(cache.peek('computer.this', '$backend/native'), isNull);
+      expect((await SharedPreferences.getInstance()).containsKey('agent_session.computer.this.$backend'), isFalse);
+    });
+  }
+
   test('asleep chat stores pending mode without mutating global defaults and applies it on resume', () async {
     const host = HostRef.ssh('pc-asleep');
     final tempDir = await Directory.systemTemp.createTemp('agent_perm_test_');

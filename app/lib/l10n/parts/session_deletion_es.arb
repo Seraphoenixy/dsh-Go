@@ -1,4 +1,7 @@
 {
+  "agentDeleteWarning": "Se eliminarán permanentemente la conversación original y el historial de sus subagentes. Esto afecta a las aplicaciones de escritorio que comparten la conversación. Los archivos del espacio de trabajo se conservan.",
+  "agentDeleteIndexPending": "Se eliminó la conversación, pero no se pudo actualizar el índice de Claude Desktop.",
+  "agentDeleteBusy": "La conversación está activa o tiene solicitudes pendientes. Finalízalas antes de eliminarla.",
   "shellDeletePermanently": "Eliminar permanentemente",
   "shellDeleteNoUndo": "No se puede deshacer; es distinto a archivar",
   "shellDeleteChecking": "Comprobando si este host admite eliminación permanente…",

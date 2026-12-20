@@ -32,6 +32,7 @@ import '../../state/drawer_view_state.dart';
 import '../../state/hive_state.dart';
 import '../../state/update_state.dart';
 import '../../state/workspaces_state.dart';
+import '../../ui/chat/agent/agent_history_sheet.dart';
 import '../../ui/chat/agent/agent_mark.dart';
 import '../../ui/common/scroll_edge_fade.dart';
 import '../../ui/common/status_dot.dart';
@@ -353,9 +354,11 @@ class _Chats extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n, theme = Theme.of(context), colors = DshColors.of(context);
-    final external = ref.watch(activeAgentBackendProvider) != null;
-    final switcher =
-        ref.watch(workspacesProvider.select((s) => s.ready)) || ref.watch(drawerScopeProvider)?.readOnly == true;
+    final backend = ref.watch(activeAgentBackendProvider);
+    final external = backend != null;
+    final grouped = backend != null && hasDesktopHistory(backend);
+    final switcher = !grouped &&
+        (ref.watch(workspacesProvider.select((s) => s.ready)) || ref.watch(drawerScopeProvider)?.readOnly == true);
     return Material(
       type: MaterialType.transparency,
       child: Column(
@@ -374,11 +377,17 @@ class _Chats extends ConsumerWidget {
                       : Padding(
                           padding: const EdgeInsets.only(left: 20),
                           child: Text(
-                            l10n.desktopRecent,
+                            grouped ? l10n.remoteWorkspace : l10n.desktopRecent,
                             style: theme.textTheme.labelMedium?.copyWith(color: colors.textTertiary),
                           ),
                         ),
                 ),
+                if (grouped)
+                  DesktopKey(
+                    icon: AppIcons.search,
+                    tooltip: l10n.shellSearchChats,
+                    onPressed: () => showAgentHistorySheet(context, onPicked: onChatShown),
+                  ),
                 if (!external) ...[
                   DesktopKey(
                     icon: AppIcons.more,

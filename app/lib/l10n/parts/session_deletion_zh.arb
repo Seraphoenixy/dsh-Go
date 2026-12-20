@@ -1,4 +1,7 @@
 {
+  "agentDeleteWarning": "这会永久删除原生会话及其关联的子代理记录。共享该会话的桌面客户端也会受到影响。工作区文件保留。",
+  "agentDeleteIndexPending": "原生会话已删除，Claude Desktop 的列表索引未能同步。",
+  "agentDeleteBusy": "会话仍在运行或有待处理的请求，结束后才能删除。",
   "shellDeletePermanently": "永久删除",
   "shellDeleteNoUndo": "无法撤销，与归档不同",
   "shellDeleteChecking": "正在检查此主机是否支持永久删除…",

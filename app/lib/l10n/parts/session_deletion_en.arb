@@ -1,4 +1,7 @@
 {
+  "agentDeleteWarning": "This permanently deletes the native conversation and its associated subagent history. Desktop clients sharing this conversation are affected. Workspace files are kept.",
+  "agentDeleteIndexPending": "The conversation was deleted, but the Claude Desktop index could not be updated.",
+  "agentDeleteBusy": "The conversation is active or has pending requests. Finish them before deleting.",
   "shellDeletePermanently": "Delete permanently",
   "shellDeleteNoUndo": "Cannot be undone; this is not archive",
   "shellDeleteChecking": "Checking whether this host supports permanent deletion…",

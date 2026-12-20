@@ -33,6 +33,8 @@ export 'agent_backends_scan_state.dart'
 
 String get _lang => appL10n.localeName.startsWith('zh') ? 'zh' : 'en';
 
+bool hasDesktopHistory(String backend) => backend == 'claude' || backend == 'codex';
+
 /// Sentinel stored in `startup_agent.<kind>.<id>` to always launch into native DSH.
 const dshStartupAgentId = 'dsh';
 
@@ -293,11 +295,27 @@ final activeAgentBackendProvider = Provider<String?>((ref) {
   return ref.watch(knownAgentsProvider).firstOrNull?.id;
 });
 
+/// A folder choice for the next native session, scoped to the current host
+/// and engine. The native catalog supplies all project and session history.
+class NativeChatFolder extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(activeHostProvider);
+    ref.watch(activeAgentBackendProvider);
+    return null;
+  }
+
+  void select(String? path) => state = path;
+}
+
+final nativeChatFolderProvider = NotifierProvider<NativeChatFolder, String?>(NativeChatFolder.new);
+
 /// The folder a new agent session starts in: this host's chosen agent folder,
 /// else the Host's default (null: the Host's home). DSH workspaces are not
 /// consulted, so agents-only hosts work without a DSH engine.
 final agentNewChatCwdProvider = Provider<String?>((ref) {
-  final selected = ref.watch(agentFolderPrefsProvider.select((p) => p.selected));
+  final native = hasDesktopHistory(ref.watch(activeAgentBackendProvider) ?? '');
+  final selected = native ? ref.watch(nativeChatFolderProvider) : ref.watch(agentFolderPrefsProvider.select((p) => p.selected));
   if (selected != null && selected.isNotEmpty) return selected;
   // On this computer the connection has no working directory; avoid triggering
   // ComputerLink.open() (and dsh web boot) from an external agent's empty state.
@@ -461,12 +479,9 @@ class AgentChatView {
 /// takes its place when it arrives. A later open, new chat or engine
 /// supersedes one still on its way.
 ///
-/// Looking never starts an agent: a conversation that does not run on the
-/// Host stays asleep on screen ([AgentChatView.asleep]) and is resumed by
-/// the next message ([wake]: or when asked), and only where the phone kept
-/// nothing of it is it resumed to be read. Only [newChat] starts another
-/// session. While the app is in the background an idle conversation is
-/// detached, so the Host can count it idle and close it.
+/// Restoring the last conversation leaves it asleep if the Host has closed
+/// it. An explicit pick can resume it if a native preview is unavailable.
+/// Only [newChat] starts another session.
 class AgentChatController extends Notifier<AgentChatView> {
   static String _keyPref(HostRef host, String backend) => 'agent_session.${host.kind.name}.${host.id}.$backend';
 
@@ -717,6 +732,9 @@ class AgentChatController extends Notifier<AgentChatView> {
   Future<AgentSessionPreview?> _preview(AgentChannel channel, AgentConversation saved) async {
     try {
       return await channel.preview(_backend, saved.sessionId, cwd: saved.cwd.isEmpty ? null : saved.cwd);
+    } on DshRemoteException catch (error) {
+      if (error.code == 'agent-backends/not-found') rethrow;
+      return null;
     } catch (_) {
       return null;
     }
@@ -742,7 +760,7 @@ class AgentChatController extends Notifier<AgentChatView> {
       if (attachment == null) {
         await filling;
         if (!ref.mounted || !identical(channel, _channel) || generation != _generation) return false;
-        if (wake == _Wake.never || (wake == _Wake.unlessKept && _events.isNotEmpty)) {
+        if (wake == _Wake.never || (wake == _Wake.unlessKept && _events.isNotEmpty && !hasDesktopHistory(_backend))) {
           if (_events.isEmpty && quiet) {
             _conversation++;
             _blank();
@@ -754,11 +772,11 @@ class AgentChatController extends Notifier<AgentChatView> {
           return true;
         }
         if (wake == _Wake.unlessKept) {
-          // Nothing kept of it: the Host reads its history off the disk, and
-          // its agent stays asleep until there is something to tell it.
+          // Another desktop client can append to an asleep conversation.
+          // A cached transcript is only the initial view on an explicit pick.
           final preview = await _preview(channel, saved);
           if (!ref.mounted || !identical(channel, _channel) || generation != _generation) return false;
-          if (preview != null && preview.events.isNotEmpty) {
+          if (preview != null && preview.events.isNotEmpty && !(preview.hasEarlier && hasDesktopHistory(_backend))) {
             _take(List.of(preview.events));
             _unsaved = true;
             _sleep(saved);
@@ -1546,6 +1564,25 @@ class AgentChatController extends Notifier<AgentChatView> {
     await _guard(() => action(key));
   }
 
+  void forgetMissing(String id) {
+    if (state.sessionId != id || state.running || state.opening) return;
+    final key = '$_backend/$id';
+    unawaited(newChat());
+    _cache.drop(_hostKey, key);
+  }
+
+  Future<({bool indexPending})> deleteSession(AgentSessionSummary row) async {
+    final channel = _channel;
+    if (channel == null) throw const DshClosedException('agent channel closed');
+    final cache = _cache, host = _hostKey, backend = _backend;
+    final result = await channel.deleteSession(backend, row);
+    if (ref.mounted && identical(channel, _channel) && state.sessionId == row.id) {
+      await newChat();
+    }
+    cache.drop(host, '$backend/${row.id}');
+    return result;
+  }
+
   /// Leaves the session running on the Host and starts a new conversation.
   Future<void> newChat() async {
     final key = state.session?.key;
@@ -1558,23 +1595,18 @@ class AgentChatController extends Notifier<AgentChatView> {
     if (key != null) await _guard(() => _channel!.detach(key), quiet: true);
   }
 
-  /// Opens one of the backend's saved sessions: on screen at once, from what
-  /// the phone kept of it. Attached where it runs on the Host; where it does
-  /// not, it stays asleep, and its agent is only started here when the phone
-  /// kept nothing of it (its history has to come from somewhere).
+  /// Shows cached rows immediately, then attaches or reads the native history.
   Future<void> resume(AgentSessionSummary summary) async {
     final channel = _channel;
     if (channel == null) return;
     final here = summary.id == state.sessionId;
-    // Already here (attached, or asleep with something to read), or on its way.
-    if (here && (state.session != null || state.opening || _events.isNotEmpty)) return;
+    if (here && (state.session != null || state.opening || (_events.isNotEmpty && !hasDesktopHistory(_backend)))) return;
     final previous = state.session?.key;
     final generation = ++_generation;
     final saved = (sessionId: summary.id, cwd: summary.cwd, title: summary.title);
     if (here) {
-      // Its last open failed: again, in place.
-      _pending = null;
-      state = _view(saved: saved, opening: true, loading: true);
+      if (_events.isEmpty) _pending = null;
+      state = _view(saved: saved, opening: true, loading: _events.isEmpty);
     } else {
       _save();
       _conversation++;

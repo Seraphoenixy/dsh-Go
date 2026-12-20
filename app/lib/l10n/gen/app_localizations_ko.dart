@@ -25852,6 +25852,15 @@ class L10nKo extends L10n {
   String get backupDeleteConfirm => '이 휴대폰의 백업과 복구 기록을 삭제할까요? 호스트의 원본 대화는 영향을 받지 않아요.';
 
   @override
+  String get agentDeleteWarning => '원본 대화와 연결된 하위 에이전트 기록이 영구 삭제됩니다. 이 대화를 공유하는 데스크톱 앱에도 적용됩니다. 작업 공간 파일은 유지됩니다.';
+
+  @override
+  String get agentDeleteIndexPending => '대화는 삭제되었지만 Claude Desktop 색인을 업데이트하지 못했습니다.';
+
+  @override
+  String get agentDeleteBusy => '진행 중인 작업이나 대기 중인 요청이 끝난 후 삭제하세요.';
+
+  @override
   String get shellDeletePermanently => '영구 삭제';
 
   @override

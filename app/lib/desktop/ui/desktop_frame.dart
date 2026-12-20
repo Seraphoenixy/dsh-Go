@@ -25,6 +25,7 @@ import '../../l10n/l10n.dart';
 import '../../state/adaptive_layout_state.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
+import '../../ui/chat/agent/agent_history_sheet.dart';
 import '../../ui/chat/chat_chrome.dart' show ChatViewport;
 import '../../ui/features/all_features_page.dart';
 import '../../ui/hive/hive_front.dart';
@@ -164,6 +165,10 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
     if (navigator == null) return;
     _searching = true;
     try {
+      if (hasDesktopHistory(ref.read(activeAgentBackendProvider) ?? '')) {
+        await showAgentHistorySheet(navigator.context, onPicked: _showChat);
+        return;
+      }
       final id = await showSessionSearch(navigator.context);
       if (id == null || !mounted) return;
       if (ref.read(agentBackendChoiceProvider) != null) {

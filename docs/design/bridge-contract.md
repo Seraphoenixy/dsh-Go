@@ -447,6 +447,8 @@ DSH 桥在 sessionController 可用时将回环端点的 `{url,token}` 以私有
 
 已有观察者沿用 `{op:'closed', key, reason:'closed'}` 通知，已有 `close {key}` 行为不变。该命令经现有 WS 与 Remote call 共用的命令入口执行，确认界面由调用方提供。
 
+`{op:'delete-session', backend, sessionId, cwd}` 通过同一命令入口永久删除 Claude Code 或 Codex 的单条原生会话。调用方确认后传原始 UUID 与工作目录。主机核对当前目录记录，拒绝运行中、待审批或有排队输入的会话。空闲实例关闭后，Claude 调用 SDK 的 `deleteSession` 并清理对应桌面索引，Codex 使用原 App Server 的 `thread/delete`。成功返回 `{deleted:sessionId,indexPending:boolean}`，其中 `indexPending:true` 表示原生记录已删除、桌面索引清理失败。调用方只接受 ID 一致的回执。参数错误、目录不匹配、占用、后端不支持和删除失败分别返回 `bad-request`、`not-found`、`busy`、`unsupported` 和 `delete-failed`。旧主机返回 `unknown-op`，不自动归档或重发。
+
 ## 外部 Agent 排队消息
 
 Claude 和 Codex 自己排队：回合进行中收到的 `followup` / `steer` 交给后端，后端用 `pending.changed` 事件（`{type:'pending.changed',items:[{id,text,placement}],claimed?,discarded?,dropped?}`，`items` 是整份替换的快照，`id` 是 `clientMessageId`）报告队列。ACP agent（agy、pi、自定义）一次只收一个 prompt，所以由 hub 替它排队，事件形状相同：

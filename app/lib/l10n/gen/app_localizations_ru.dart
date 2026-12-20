@@ -28111,6 +28111,16 @@ class L10nRu extends L10n {
       'Удалить эту локальную резервную копию и записи о восстановлении? Чат на хосте останется в сохранности.';
 
   @override
+  String get agentDeleteWarning =>
+      'Исходный диалог и связанные с ним записи субагентов будут удалены навсегда. Это затронет и настольные приложения, использующие диалог. Файлы рабочей области сохранятся.';
+
+  @override
+  String get agentDeleteIndexPending => 'Диалог удалён, но обновить индекс Claude Desktop не удалось.';
+
+  @override
+  String get agentDeleteBusy => 'В диалоге есть активные или ожидающие запросы. Завершите их перед удалением.';
+
+  @override
   String get shellDeletePermanently => 'Удалить навсегда';
 
   @override

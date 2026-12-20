@@ -26967,6 +26967,17 @@ class L10nEn extends L10n {
       'Delete this local backup and its restore records? The chat on your host stays safe.';
 
   @override
+  String get agentDeleteWarning =>
+      'This permanently deletes the native conversation and its associated subagent history. Desktop clients sharing this conversation are affected. Workspace files are kept.';
+
+  @override
+  String get agentDeleteIndexPending =>
+      'The conversation was deleted, but the Claude Desktop index could not be updated.';
+
+  @override
+  String get agentDeleteBusy => 'The conversation is active or has pending requests. Finish them before deleting.';
+
+  @override
   String get shellDeletePermanently => 'Delete permanently';
 
   @override

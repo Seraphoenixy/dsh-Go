@@ -27315,6 +27315,18 @@ class L10nEs extends L10n {
       '¿Eliminar esta copia local y sus registros de restauración? El chat original en el host no se verá afectado.';
 
   @override
+  String get agentDeleteWarning =>
+      'Se eliminarán permanentemente la conversación original y el historial de sus subagentes. Esto afecta a las aplicaciones de escritorio que comparten la conversación. Los archivos del espacio de trabajo se conservan.';
+
+  @override
+  String get agentDeleteIndexPending =>
+      'Se eliminó la conversación, pero no se pudo actualizar el índice de Claude Desktop.';
+
+  @override
+  String get agentDeleteBusy =>
+      'La conversación está activa o tiene solicitudes pendientes. Finalízalas antes de eliminarla.';
+
+  @override
   String get shellDeletePermanently => 'Eliminar permanentemente';
 
   @override

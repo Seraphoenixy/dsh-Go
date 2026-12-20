@@ -9,6 +9,7 @@ import 'package:dsh_app/desktop/ui/desktop_sidebar.dart';
 import 'package:dsh_app/desktop/ui/first_run.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/agent_backend_state.dart';
+import 'package:dsh_app/state/agent_folder_state.dart';
 import 'package:dsh_app/state/agent_known_state.dart';
 import 'package:dsh_app/state/agent_live_state.dart';
 import 'package:dsh_app/state/agent_settings_state.dart';
@@ -17,10 +18,12 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/model_channels_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/common/status_dot.dart';
+import 'package:dsh_app/ui/chat/agent/agent_history_sheet.dart';
 import 'package:dsh_app/ui/remote/agent_settings_page.dart';
 import 'package:dsh_app/ui/remote/agents_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/shell/drawer/agent_session_list.dart';
+import 'package:dsh_app/ui/shell/drawer/agent_workspaces.dart';
 import 'package:dsh_app/ui/shell/drawer/drawer_filter_bar.dart';
 import 'package:dsh_app/ui/shell/session_search_page.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -55,6 +58,9 @@ class _SessionCarrier extends DshCarrier {
 
   final Future<List<Map<String, Object?>>> Function(int attempt, String backend, String? cwd) onSessions;
   int attempts = 0;
+  final deletions = <Map<String, Object?>>[];
+  final deleted = <String>{};
+  bool refuseDelete = false;
 
   @override
   String get kind => 'fake-agent-sessions';
@@ -65,10 +71,17 @@ class _SessionCarrier extends DshCarrier {
   @override
   Future<RpcResult> call(String endpoint, Map<String, Object?> args, {Duration? timeout}) async {
     final request = args['request'] as Map<String, Object?>?;
+    if (request?['op'] == 'delete-session') {
+      deletions.add(request!);
+      if (refuseDelete) return const RpcOk({'ok': false, 'error': {'code': 'busy', 'message': 'busy'}});
+      deleted.add(request['sessionId'] as String);
+      return RpcOk({'ok': true, 'result': {'deleted': request['sessionId']}});
+    }
     if (request?['op'] == 'sessions') {
       final attempt = ++attempts;
+      final removed = {...deleted};
       final rows = await onSessions(attempt, request!['backend'] as String, request['cwd'] as String?);
-      return RpcOk({'ok': true, 'result': {'sessions': rows}});
+      return RpcOk({'ok': true, 'result': {'sessions': rows.where((r) => !removed.contains(r['id'])).toList()}});
     }
     return const RpcOk({'ok': true, 'result': {}});
   }
@@ -322,6 +335,199 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final backend in ['claude', 'codex', 'acp:agy']) {
+    testWidgets('$backend refreshes native desktop history on focus without starting ACP', (tester) async {
+      final carrier = _SessionCarrier((attempt, id, cwd) async => [
+        {'id': 'native', 'title': 'Desktop $attempt', 'cwd': cwd},
+      ]);
+      final client = DshClient.withCarrier(carrier);
+      addTearDown(client.close);
+      final conn = HostConnection(client: client, isLocal: false, kind: HostKind.computer, hostId: 'this');
+      final container = ProviderContainer(overrides: [
+        activeHostProvider.overrideWith(() => _FixedHost(HostRef.thisComputer)),
+        agentBackendsConnectionProvider.overrideWithValue(conn),
+        activeAgentBackendProvider.overrideWithValue(backend),
+      ]);
+      addTearDown(container.dispose);
+      final provider = agentSessionsProvider(r'D:\projects\test');
+      final list = container.listen(provider, (_, _) {});
+      addTearDown(list.close);
+      await container.read(provider.notifier).refresh();
+      expect(list.read().sessions.single.title, 'Desktop 1');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(list.read().sessions.single.title, backend == 'acp:agy' ? 'Desktop 1' : 'Desktop 2');
+    });
+  }
+
+  test('workspace identity preserves host paths and distinguishes same-name folders and unknown locations', () {
+    AgentSessionRow row(String path) => (
+      session: AgentSessionSummary(id: path, title: 'same', cwd: path),
+      running: false,
+      current: false,
+    );
+    final groups = agentWorkspaces([
+      row(r'D:\work\repo'),
+      row('/a/repo'),
+      row('d:/WORK/Repo/'),
+      row('/A/repo/'),
+      row('/'),
+      row(''),
+    ]);
+    expect(groups.map((group) => group.path), [r'D:\work\repo', '/a/repo', '/A/repo/', '/', '']);
+    expect(groups.first.rows.length, 2);
+    expect(groups.first.label, r'D:\work\repo');
+    expect(groups[1].label, '/a/repo');
+  });
+
+  for (final backend in ['claude', 'codex']) {
+    testWidgets('$backend shows other workspaces with a saved folder and creates in the chosen workspace', (tester) async {
+      final requests = <String?>[];
+      final carrier = _SessionCarrier((attempt, id, cwd) async {
+        requests.add(cwd);
+        return [
+          {'id': 'dsh', 'cwd': 'd:/projects/alpha/', 'title': 'DSH Go chat', 'updatedAt': 1},
+          {'id': 'desktop', 'cwd': r'D:\projects\Alpha', 'title': 'Desktop chat', 'updatedAt': 3},
+          {'id': 'previous', 'cwd': r'D:\projects\Beta', 'title': 'Older chat', 'updatedAt': 2},
+        ];
+      });
+      final client = DshClient.withCarrier(carrier);
+      addTearDown(client.close);
+      final host = HostRef.computer('shared-$backend');
+      final conn = HostConnection(client: client, isLocal: false, kind: HostKind.computer, hostId: host.id);
+      final container = ProviderContainer(
+        overrides: [
+          activeHostProvider.overrideWith(() => _FixedHost(host)),
+          activeAgentBackendProvider.overrideWithValue(backend),
+          agentBackendsConnectionProvider.overrideWithValue(conn),
+          agentBackendsProvider.overrideWith((ref) async => const AgentBackendsSnapshot(backends: _allInstalledWithAcpDsh, live: [])),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(agentFolderPrefsProvider.notifier).select(r'D:\projects\Beta');
+      var closed = 0;
+      Widget app(Widget child) => UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: testTheme(Brightness.light),
+          locale: AppLocale.zhCN,
+          supportedLocales: AppLocale.supported,
+          localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
+          home: Scaffold(body: SizedBox(width: 256, child: child)),
+        ),
+      );
+      await tester.pumpWidget(app(AgentSessionDrawerList(onClose: () => closed++)));
+      await _settle(tester);
+      expect(requests, [null]);
+      expect(find.byType(AgentWorkspaceHeader), findsNWidgets(2));
+      expect(find.byType(AgentSessionTile), findsNWidgets(3));
+      expect(tester.getTopLeft(find.text('Desktop chat')).dy, lessThan(tester.getTopLeft(find.text('DSH Go chat')).dy));
+      await tester.tap(find.text('Alpha'));
+      await tester.pump();
+      expect(find.text('Desktop chat'), findsNothing);
+      expect(find.text('Older chat'), findsOneWidget);
+      await tester.tap(find.byTooltip('在这里新建对话').first);
+      await tester.pump();
+      expect(container.read(agentNewChatCwdProvider), r'D:\projects\Alpha');
+      expect(container.read(agentFolderPrefsProvider).selected, r'D:\projects\Beta');
+      expect(closed, 1);
+      expect(find.byType(AgentSessionTile), findsNWidgets(3));
+      AgentSessionSummary? picked;
+      await tester.pumpWidget(app(AgentHistorySheet(label: backend, onPick: (row) => picked = row)));
+      await _settle(tester);
+      await tester.enterText(find.byType(TextField), 'beta');
+      await tester.pump();
+      expect(find.text('Desktop chat'), findsNothing);
+      await tester.tap(find.text('Older chat'));
+      expect((picked?.id, picked?.cwd), ('previous', r'D:\projects\Beta'));
+      expect(requests.every((cwd) => cwd == null), isTrue);
+    });
+  }
+
+  testWidgets('Desktop removal clears a selected chat on focus without reinserting it or deleting its transcript', (tester) async {
+    const row = {'id': 'gone', 'title': 'Previous', 'cwd': '/native'};
+    final carrier = _SessionCarrier((attempt, _, _) async => attempt == 1 ? [row] : []);
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final container = ProviderContainer(overrides: [
+      activeHostProvider.overrideWith(() => _FixedHost(const HostRef.computer('external-remove'))),
+      activeAgentBackendProvider.overrideWithValue('claude'),
+      agentChatProvider.overrideWith(_SelectedNativeChat.new),
+      agentBackendsConnectionProvider.overrideWithValue(
+        HostConnection(client: client, isLocal: false, kind: HostKind.computer, hostId: 'external-remove'),
+      ),
+      agentBackendsProvider.overrideWith((ref) async => const AgentBackendsSnapshot(backends: _allInstalledWithAcpDsh, live: [])),
+    ]);
+    addTearDown(container.dispose);
+    final rows = container.listen(agentSessionRowsProvider(null), (_, _) {});
+    addTearDown(rows.close);
+    expect(rows.read(), isEmpty);
+    await container.read(agentSessionsProvider(null).notifier).refresh();
+    expect(rows.read().single.current, isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(rows.read(), isEmpty);
+    expect(container.read(agentChatProvider).sessionId, isNull);
+    expect(carrier.deletions, isEmpty);
+    await tester.pump(Duration.zero);
+  });
+
+  testWidgets('native deletion confirms once, keeps refused rows and ignores stale in-flight lists', (tester) async {
+    final stale = Completer<List<Map<String, Object?>>>();
+    const rows = [{'id': 'selected', 'title': 'Desktop history', 'cwd': '/work'}];
+    final carrier = _SessionCarrier((attempt, backend, cwd) async => attempt == 2 ? await stale.future : rows);
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final container = ProviderContainer(overrides: [
+      activeHostProvider.overrideWith(() => _FixedHost(const HostRef.computer('delete-test'))),
+      activeAgentBackendProvider.overrideWithValue('claude'),
+      agentBackendsConnectionProvider.overrideWithValue(
+        HostConnection(client: client, isLocal: false, kind: HostKind.computer, hostId: 'delete-test'),
+      ),
+      agentBackendsProvider.overrideWith((ref) async => const AgentBackendsSnapshot(backends: _allInstalledWithAcpDsh, live: [])),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: testTheme(Brightness.light),
+        locale: AppLocale.zhCN,
+        supportedLocales: AppLocale.supported,
+        localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
+        home: Scaffold(body: AgentSessionDrawerList(onClose: () {})),
+      ),
+    ));
+    await _settle(tester);
+    final action = find.byKey(const ValueKey('delete-selected'));
+    final confirm = find.byKey(const ValueKey('agent-delete-confirm'));
+    await tester.tap(action);
+    await _settle(tester);
+    expect(confirm, findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await _settle(tester);
+    expect(carrier.deletions, isEmpty);
+    carrier.refuseDelete = true;
+    await tester.tap(action);
+    await _settle(tester);
+    await tester.tap(confirm);
+    await _settle(tester);
+    expect(carrier.deletions, hasLength(1));
+    expect(action, findsOneWidget);
+    carrier.refuseDelete = false;
+    unawaited(container.read(agentSessionsProvider(null).notifier).refresh());
+    await tester.tap(action);
+    await _settle(tester);
+    await tester.tap(confirm);
+    await _settle(tester);
+    expect(carrier.deletions, hasLength(2));
+    expect(action, findsNothing);
+    stale.complete(rows);
+    await _settle(tester);
+    expect(action, findsNothing);
+  });
+
   testWidgets('AgentSessionDrawerList recovers from aborted load instead of sticking on skeleton', (tester) async {
     final firstCall = Completer<List<Map<String, Object?>>>();
     final carrier = _SessionCarrier((attempt, backend, cwd) async {
@@ -467,6 +673,46 @@ void main() {
     expect(container.read(desktopSectionProvider), DesktopSection.chat);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Ctrl+K searches the active native catalog across projects', (tester) async {
+    final carrier = _SessionCarrier((attempt, id, cwd) async => [
+      {'id': 'old', 'title': 'Earlier desktop conversation', 'cwd': '/projectA'},
+      {'id': 'new', 'title': 'Recent conversation', 'cwd': '/projectB'},
+    ]);
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final container = await _pumpDesktop(tester, extra: [
+      agentBackendsConnectionProvider.overrideWithValue(
+        HostConnection(client: client, isLocal: false, kind: HostKind.computer, hostId: 'this'),
+      ),
+    ]);
+    await container.read(agentBackendChoiceProvider.notifier).select('codex');
+    await _settle(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await _settle(tester);
+    final search = find.byType(AgentHistorySheet);
+    expect(search, findsOneWidget);
+    await tester.enterText(find.descendant(of: search, matching: find.byType(TextField)), 'earlier');
+    await _settle(tester);
+    expect(find.descendant(of: search, matching: find.text('Earlier desktop conversation')), findsOneWidget);
+    expect(find.descendant(of: search, matching: find.text('Recent conversation')), findsNothing);
+    expect(find.byType(SessionSearchPage), findsNothing);
+  });
+}
+
+class _SelectedNativeChat extends AgentChatController {
+  @override
+  AgentChatView build() => AgentChatView(
+    backendId: 'claude',
+    saved: (sessionId: 'gone', cwd: '/native', title: 'Previous'),
+  );
+
+  @override
+  void forgetMissing(String id) {
+    if (state.sessionId == id) state = AgentChatView(backendId: 'claude');
+  }
 }
 
 class _FixedHost extends ActiveHostController {

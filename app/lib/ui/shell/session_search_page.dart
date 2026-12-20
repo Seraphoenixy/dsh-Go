@@ -9,12 +9,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_bits.dart' show desktopFocusRing, desktopHoverFill;
 import '../../l10n/l10n.dart';
+import '../../state/agent_backend_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/session_deletion_state.dart';
 import '../../state/session_list_refresh.dart';
 import '../../state/session_search.dart';
 import '../../state/sessions_state.dart';
+import '../chat/agent/agent_history_sheet.dart';
 import '../common/app_sheet.dart';
 import '../common/empty_view.dart';
 import '../common/fade_in.dart';
@@ -47,6 +49,10 @@ class SessionSearchBar extends ConsumerWidget {
   final Widget? trailing;
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
+    if (hasDesktopHistory(ref.read(activeAgentBackendProvider) ?? '')) {
+      await showAgentHistorySheet(context, onPicked: onClose);
+      return;
+    }
     final sessionId = await showSessionSearch(context);
     if (sessionId == null || !context.mounted) return;
     ref.read(currentSessionProvider.notifier).select(sessionId);

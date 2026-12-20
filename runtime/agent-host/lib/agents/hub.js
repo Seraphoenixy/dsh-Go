@@ -32,6 +32,7 @@ import { mkdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { bundledClaude, claudeSdkInstalledVersion, useInstalledClaudeSdk } from './claude-sdk.js';
+import { desktopRoots, publishClaudeSession, readDesktopIndex, removeClaudeReference } from './claude-desktop.js';
 import { CliEnvironmentManager, fallbackLocateExecutable, normalizeEnv, pathKeyOf, splitPathEnv } from './cli-env.js';
 import { CliPaths } from './cli-paths.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
@@ -154,6 +155,7 @@ export class AgentHub {
   #maxLive;
   #idleMs;
   #phone;
+  #claudeDesktop;
   #module;
   #vendor;
   #tokens;
@@ -233,7 +235,7 @@ export class AgentHub {
    * `mcpServers(cwd, key)`: MCP servers a session opened in `cwd` gets (ask_dsh); `key` survives reopening it in this hub.
    * `peers`: its sessions may talk to each other, and to those of these further drivers (peers.js).
    */
-  constructor({ dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, load, gatewayFactory, mcpServers, peers, cliEnv, wslScanner } = {}) {
+  constructor({ dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, load, gatewayFactory, mcpServers, peers, cliEnv, wslScanner, claudeDesktopRoots } = {}) {
     // Native phone launchers set these paths; an observer's platform cannot identify this host.
     this.#phone = Boolean(process.env.DSH_GO_RUNTIME_ROOT?.trim() || process.env.DSH_GO_OHOS_NATIVE_LIBRARY_DIR?.trim());
     // Phone launchers run inside the OS app sandbox, even when parent Node has a non-root UID
@@ -241,6 +243,8 @@ export class AgentHub {
     // bypassPermissions under UID 0 unless IS_SANDBOX is set.
     if (this.#phone) process.env.IS_SANDBOX ??= '1';
     this.#dataRoot = dataRoot;
+    // Injected backends own their catalog and cannot inherit the local user's index.
+    this.#claudeDesktop = claudeDesktopRoots ?? (load ? [] : desktopRoots());
     this.#custom = new CustomAcpAgents(dataRoot);
     this.#cliPaths = new CliPaths(dataRoot);
     this.#cliEnv = cliEnv ?? new CliEnvironmentManager();
@@ -1140,6 +1144,7 @@ export class AgentHub {
     if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
     if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
     if (backend.catalog?.preview === undefined) throw new AgentError('unsupported', `${backendId} cannot preview a saved session`);
+    await this.#checkDesktopSession(backendId, sessionId);
     const preview = await backend.catalog.preview(sessionId, { cwd, limit });
     // null survives JSON; a session the backend cannot read is not an empty one.
     if (preview === undefined) return null;
@@ -1171,9 +1176,12 @@ export class AgentHub {
       const query = backend.catalog.list(cwd ? { cwd } : { allProjects: true });
       const querying = query.catch(() => {}).finally(() => this.#querying.delete(querying));
       this.#querying.add(querying);
-      const rows = (await query).map(row => ({
+      const listed = await query;
+      const desktop = await this.#desktopIndex(backendId);
+      const visible = desktop ? listed.filter(row => desktop.sessions.has(row.id)) : listed;
+      const rows = visible.map(row => ({
         id: row.id,
-        title: row.title?.text ?? '',
+        title: desktop?.sessions.get(row.id) || row.title?.text || '',
         cwd: row.cwd,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
@@ -1215,6 +1223,47 @@ export class AgentHub {
     return rows;
   }
 
+  // Serialize with resume so an idle session cannot reopen between close and delete.
+  deleteSession(backendId, sessionId, cwd) {
+    const step = this.#opening.then(() => this.#deleteSession(backendId, sessionId, cwd));
+    this.#opening = step.catch(() => {});
+    return step;
+  }
+
+  async #deleteSession(backendId, sessionId, cwd) {
+    if (backendId !== 'claude' && backendId !== 'codex') throw new AgentError('unsupported', 'backend cannot delete sessions');
+    const catalog = (await this.#backends()).backends.get(backendId)?.catalog;
+    const remove = backendId === 'codex' ? catalog?.deletePermanently : catalog?.delete;
+    if (!catalog?.list || !remove) throw new AgentError('unsupported', 'no native deletion');
+    const key = backendId + '/' + sessionId;
+    const row = (await catalog.list({ allProjects: true })).find(item => item.id === sessionId);
+    await this.#checkDesktopSession(backendId, sessionId);
+    if (!row || row.cwd !== cwd) throw new AgentError('not-found', 'session no longer listed in this workspace');
+    const live = this.#live.get(key);
+    if (live) {
+      if (live.session.status !== 'idle' || live.activeTurn || live.claiming || live.queue.length || live.cancellation ||
+          this.#peers?.expects(key) || [...live.submissions.values()].some(entry => entry.receipt.state === 'received')) {
+        throw new AgentError('busy', 'session still active');
+      }
+      await this.close(key);
+    }
+    try { await remove.call(catalog, sessionId, row.cwd); }
+    catch (error) {
+      if (error.code === -32601) throw new AgentError('unsupported', 'no native deletion');
+      if (/active writer|active worker/i.test(error.message)) throw new AgentError('busy', 'session still active');
+      throw new AgentError('delete-failed', 'backend did not confirm deletion');
+    }
+    this.#catalogs.delete(backendId);
+    this.#closedLogs.delete(key);
+    this.#mcpKeys.delete(key);
+    let indexPending = false;
+    if (backendId === 'claude' && this.#claudeDesktop.length) {
+      try { await removeClaudeReference(this.#claudeDesktop, sessionId); }
+      catch (error) { this.#desktopError(error); indexPending = true; }
+    }
+    return { deleted: sessionId, indexPending };
+  }
+
   /** Open a session (or find the live one) and return its key; attach to receive its events. */
   async start(options) {
     for (;;) {
@@ -1239,6 +1288,7 @@ export class AgentHub {
   async #start({ backendId, target, locale, mode, waitForSlot = false, requesterKey }) {
     // Removing a registration only prevents future processes, not reattachment.
     const requestedKey = target.kind === 'resume' ? `${backendId}/${target.sessionId}` : undefined;
+    if (requestedKey) await this.#checkDesktopSession(backendId, target.sessionId);
     if (this.#live.has(requestedKey)) {
       if (mode) await this.#applyStartMode(requestedKey, mode, true);
       return requestedKey;
@@ -1295,6 +1345,7 @@ export class AgentHub {
     }
     const startedAt = Date.now();
     const live = {
+      desktopCatalog: backendId === 'claude' && target.kind === 'create' && this.#claudeDesktop.length ? backend.catalog : undefined,
       key, backendId, label: backend.descriptor?.label ?? backendId, session, viaGateway, feed: this.node.feed(`s/${key}`, { maxEntries: MAX_LOG }), awaited: 0, claiming: Boolean(waitForSlot), settled: new Map(), lent, images: new Map(), submissions: new Map(), clients: new Set(), lastActive: startedAt, startedAt,
       staged: new StagedImages(), inputImages: new Map(), cost: new SessionCost(), asks: new Asks(() => this.#peers?.asking()),
       instructionFiles: new Map(),
@@ -1926,6 +1977,24 @@ export class AgentHub {
     };
   }
 
+  async #checkDesktopSession(backendId, sessionId) {
+    const desktop = await this.#desktopIndex(backendId);
+    if (desktop && !desktop.sessions.has(sessionId)) throw new AgentError('not-found', 'session no longer in Claude Desktop');
+  }
+
+  async #desktopIndex(backendId) {
+    if (backendId !== 'claude' || !this.#claudeDesktop.length) return;
+    try { return await readDesktopIndex(this.#claudeDesktop); }
+    catch (error) {
+      this.#desktopError(error);
+      throw new AgentError('catalog-unavailable', 'Claude Desktop index unavailable');
+    }
+  }
+
+  #desktopError(error) {
+    this.#logger?.warn?.(`agents: Claude Desktop index unavailable (${error.code ?? error.name})`);
+  }
+
   #receive(live, batch) {
     if (this.#live.get(live.key) !== live) return;
     batch = this.#filterModeEvents(live, batch);
@@ -1939,6 +2008,13 @@ export class AgentHub {
       live.openTurns.clear();
     }
     this.#updateMetadata(live, batch);
+    // Only sessions created here can add a Desktop entry. Resuming an old
+    // transcript must never recreate an entry removed by Desktop.
+    if (live.desktopCatalog && batch.some(event => event.type === 'turn.end' && event.parentCallId === undefined)) {
+      live.desktopWrite = publishClaudeSession(this.#claudeDesktop, live.desktopCatalog, live.session.ref.sessionId, live.session.cwd)
+        .catch(error => this.#desktopError(error));
+      live.desktopCatalog = undefined;
+    }
     this.#updateAsks(live, batch);
     if (disposed) live.asks.clear();
     live.cost.accept(batch);
@@ -2113,6 +2189,7 @@ export class AgentHub {
   #retire(live, disposeBackend) {
     const closing = (async () => {
       if (disposeBackend) await this.#disposeSession(live.key, live.session);
+      if (live.desktopWrite) await live.desktopWrite;
       await live.staged.dispose().catch(error => {
         this.#logger?.warn?.(`agents: image cleanup failed (${error?.code ?? error})`);
         this.#uncleaned.add(live.staged);

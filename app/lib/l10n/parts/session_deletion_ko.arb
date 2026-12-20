@@ -1,4 +1,7 @@
 {
+  "agentDeleteWarning": "원본 대화와 연결된 하위 에이전트 기록이 영구 삭제됩니다. 이 대화를 공유하는 데스크톱 앱에도 적용됩니다. 작업 공간 파일은 유지됩니다.",
+  "agentDeleteIndexPending": "대화는 삭제되었지만 Claude Desktop 색인을 업데이트하지 못했습니다.",
+  "agentDeleteBusy": "진행 중인 작업이나 대기 중인 요청이 끝난 후 삭제하세요.",
   "shellDeletePermanently": "영구 삭제",
   "shellDeleteNoUndo": "되돌릴 수 없으며 보관과는 달라요",
   "shellDeleteChecking": "이 호스트가 영구 삭제를 지원하는지 확인 중…",

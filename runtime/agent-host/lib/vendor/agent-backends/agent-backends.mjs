@@ -21982,6 +21982,7 @@ function createCodexCatalog(deps) {
     rename: (threadId, name, cwd) => borrow(cwd, async (hub) => {
       await hub.call(CLIENT.threadNameSet, { threadId, name });
     }),
+    deletePermanently: (threadId, cwd) => borrow(cwd, (hub) => hub.call("thread/delete", { threadId })),
     delete: (threadId, cwd) => borrow(cwd, async (hub) => {
       try {
         await hub.call(CLIENT.threadArchive, { threadId });

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -14,6 +14,8 @@ const hubUrl = new URL('../agent-host/lib/agents/hub.js', import.meta.url).href;
 const bridgeHubUrl = new URL('../agent-host/lib/agents/hub.js', import.meta.url).href;
 const diagnosticLogUrl = new URL('../agent-host/lib/diagnostic-log.js', import.meta.url).href;
 const WINDOWS = process.platform === 'win32';
+// Windows test accounts may not have the privilege to create file symlinks.
+const placeExecutable = WINDOWS ? copyFileSync : symlinkSync;
 // The system tar the installer runs; GNU tar also needs gzip on the fixture PATH.
 const systemTools = WINDOWS ? [join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')]
   : ['tar', 'gzip'].map(name => process.env.PATH.split(delimiter).map(dir => join(dir, name)).find(existsSync));
@@ -64,10 +66,10 @@ async function fixture(body, options = {}) {
     mkdirSync(cli, { recursive: true });
     writeFileSync(join(root, 'calls'), '');
     const node = join(nodeBin, WINDOWS ? 'node.exe' : 'node');
-    symlinkSync(process.execPath, node);
+    placeExecutable(process.execPath, node);
     writeFileSync(join(cli, 'npm-cli.js'), fakeManager);
     if (options.agy) {
-      for (const tool of systemTools) symlinkSync(tool, join(bin, tool.split(/[\\/]/).at(-1)));
+      for (const tool of systemTools) placeExecutable(tool, join(bin, tool.split(/[\\/]/).at(-1)));
       mkdirSync(join(root, 'tmp'));
     }
     const script = `

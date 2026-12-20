@@ -25804,6 +25804,15 @@ class L10nJa extends L10n {
   String get backupDeleteConfirm => 'このスマホ上のバックアップと復元記録を削除しますか？ホスト上の元のチャットには影響しません。';
 
   @override
+  String get agentDeleteWarning => '元の会話と関連するサブエージェントの履歴を完全に削除します。会話を共有しているデスクトップアプリにも反映されます。ワークスペースのファイルは残ります。';
+
+  @override
+  String get agentDeleteIndexPending => '会話は削除されましたが、Claude Desktop のインデックスを更新できませんでした。';
+
+  @override
+  String get agentDeleteBusy => '実行中の処理または保留中のリクエストが終了してから削除してください。';
+
+  @override
   String get shellDeletePermanently => '完全に削除';
 
   @override

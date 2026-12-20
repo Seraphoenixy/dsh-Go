@@ -47033,6 +47033,24 @@ abstract class L10n {
   /// **'删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。'**
   String get backupDeleteConfirm;
 
+  /// No description provided for @agentDeleteWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'这会永久删除原生会话及其关联的子代理记录。共享该会话的桌面客户端也会受到影响。工作区文件保留。'**
+  String get agentDeleteWarning;
+
+  /// No description provided for @agentDeleteIndexPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'原生会话已删除，Claude Desktop 的列表索引未能同步。'**
+  String get agentDeleteIndexPending;
+
+  /// No description provided for @agentDeleteBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话仍在运行或有待处理的请求，结束后才能删除。'**
+  String get agentDeleteBusy;
+
   /// No description provided for @shellDeletePermanently.
   ///
   /// In zh, this message translates to:

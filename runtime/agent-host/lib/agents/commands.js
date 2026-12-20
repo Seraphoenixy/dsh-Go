@@ -315,6 +315,13 @@ export function createAgentCommands(hub, {
     async sessions(message) {
       return catalog(str(message.backend, 128) ?? '', { cwd: str(message.cwd), locale: message.lang, cached: message.cached === true });
     },
+    async 'delete-session'(message) {
+      const sessionId = str(message.sessionId, 36), cwd = str(message.cwd);
+      if (!sessionId || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(sessionId) || cwd === undefined) {
+        throw bad('native session UUID and cwd are required');
+      }
+      return hub.deleteSession(message.backend, sessionId, cwd);
+    },
     async preview(message) {
       const sessionId = str(message.sessionId, 512);
       if (!sessionId) throw bad('sessionId is required');

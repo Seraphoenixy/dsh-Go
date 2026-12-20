@@ -25721,6 +25721,15 @@ class L10nZh extends L10n {
   String get backupDeleteConfirm => '删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。';
 
   @override
+  String get agentDeleteWarning => '这会永久删除原生会话及其关联的子代理记录。共享该会话的桌面客户端也会受到影响。工作区文件保留。';
+
+  @override
+  String get agentDeleteIndexPending => '原生会话已删除，Claude Desktop 的列表索引未能同步。';
+
+  @override
+  String get agentDeleteBusy => '会话仍在运行或有待处理的请求，结束后才能删除。';
+
+  @override
   String get shellDeletePermanently => '永久删除';
 
   @override

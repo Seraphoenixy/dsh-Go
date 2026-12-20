@@ -21,7 +21,11 @@ import '../../features/feature_format.dart' show formatWhen;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../sessions_drawer.dart' show sessionSelectionColor;
+import 'agent_workspaces.dart';
+import 'agent_session_delete.dart';
 import 'session_tile.dart';
+
+export 'agent_workspaces.dart' show AgentSessionRow;
 
 /// An external agent's saved sessions on the active Host, as last read.
 @immutable
@@ -49,11 +53,8 @@ class AgentSessionsState {
 /// The saved sessions of the chat's agent on the active Host, in one folder
 /// (the family's argument; null: every folder).
 ///
-/// What was last read is there at once (kept in memory, and across launches
-/// in the preferences). The Host is only asked when whoever shows the list
-/// says so: as the drawer opens ([refreshIfStale]), a second after a turn
-/// ends in front of it ([refreshSoon]) and on a pull ([refresh]). Never by
-/// itself: for an ACP agent, reading its sessions starts it on the Host.
+/// Only ACP catalogs use the saved list. Native catalogs refresh on focus
+/// and supply the authoritative membership of each folder.
 class AgentSessionsController extends Notifier<AgentSessionsState> {
   AgentSessionsController(this.cwd);
 
@@ -88,6 +89,7 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
     final backend = ref.watch(activeAgentBackendProvider);
     final host = ref.watch(activeHostProvider);
     ref.onDispose(() => _soon?.cancel());
+    _revision++;
     _asking = null;
     _client = connection?.client;
     _backend = backend ?? '';
@@ -97,6 +99,12 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
     }
     _prefName = '$_prefix.${host.kind.name}.${host.id}.$backend';
     final id = _id = '$_prefName\n${cwd ?? ''}';
+    if (hasDesktopHistory(backend)) {
+      final lifecycle = AppLifecycleListener(onResume: () => unawaited(refresh()));
+      ref.onDispose(lifecycle.dispose);
+      // Native catalogs own visibility, including external deletes and archives.
+      return const AgentSessionsState();
+    }
     final kept = _memory[id];
     if (kept != null) return AgentSessionsState(sessions: kept, loaded: true);
     unawaited(Future.microtask(() => _recall(id)));
@@ -133,7 +141,9 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
   void refreshIfStale() {
     if (_id == null || _client == null) return;
     final at = _askedAt[_id];
-    if (!state.loaded || at == null || DateTime.now().difference(at) > _fresh) unawaited(refresh());
+    if (hasDesktopHistory(_backend) || !state.loaded || at == null || DateTime.now().difference(at) > _fresh) {
+      unawaited(refresh());
+    }
   }
 
   /// [refresh] in a second (what just happened has reached the agent's
@@ -148,17 +158,41 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
   /// A turn ended with the list out of sight: it is read when next shown.
   void markStale() => _askedAt.remove(_id);
 
+  void removeDeleted(String sessionId) {
+    final id = _id;
+    if (id == null) return;
+    // A catalog read started before deletion may still include this row.
+    _revision++;
+    _asking = null;
+    final rows = state.sessions.where((row) => row.id != sessionId).toList();
+    state = AgentSessionsState(sessions: rows, loaded: true);
+  }
+
+  int _revision = 0;
+
   Future<void> _ask() async {
+    final revision = _revision;
     final id = _id;
     final client = _client;
     final backend = _backend;
     if (id == null || client == null) return;
+    final current = cwd == null && hasDesktopHistory(backend) && ref.exists(agentChatProvider)
+        ? ref.read(agentChatProvider)
+        : null;
     if (!state.refreshing) state = AgentSessionsState(sessions: state.sessions, loaded: state.loaded, refreshing: true);
     final lang = appL10n.localeName.startsWith('zh') ? 'zh' : 'en';
     try {
       final listed = await client.agentBackendSessions(backend, cwd: cwd, lang: lang);
-      if (!ref.mounted || id != _id) return;
+      if (!ref.mounted || id != _id || revision != _revision) return;
       final sessions = [...listed]..sort((a, b) => (b.updatedAt ?? DateTime(0)).compareTo(a.updatedAt ?? DateTime(0)));
+      if (hasDesktopHistory(backend)) {
+        state = AgentSessionsState(sessions: sessions, loaded: true);
+        if (current != null && !current.running && !current.opening && current.sessionId != null &&
+            !sessions.any((s) => s.id == current.sessionId)) {
+          ref.read(agentChatProvider.notifier).forgetMissing(current.sessionId!);
+        }
+        return;
+      }
       _memory[id] = sessions;
       // Stamp freshness only after a completed fetch so a cancelled or disposed request never
       // suppresses the next mount's load and leaves the skeleton stuck.
@@ -166,8 +200,8 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
       state = AgentSessionsState(sessions: sessions, loaded: true);
       unawaited(_keep(sessions));
     } catch (_) {
+      if (!ref.mounted || id != _id || revision != _revision) return;
       _askedAt.remove(id);
-      if (!ref.mounted || id != _id) return;
       state = AgentSessionsState(sessions: state.sessions, loaded: state.loaded, failed: true);
     }
   }
@@ -205,11 +239,6 @@ final agentSessionsProvider = NotifierProvider.autoDispose.family<AgentSessionsC
   AgentSessionsController.new,
 );
 
-/// A row of an agent's session list.
-typedef AgentSessionRow = ({AgentSessionSummary session, bool running, bool current});
-
-String _folder(String? path) => (path ?? '').replaceAll(RegExp(r'[/\\]+$'), '');
-
 /// [agentSessionsProvider]'s list as it reads now: with the conversation on
 /// screen as the chat has it (its title, its last turn, whether it runs; a
 /// new one is there as soon as it has a session), newest first.
@@ -239,10 +268,10 @@ final agentSessionRowsProvider = Provider.autoDispose.family<List<AgentSessionRo
   );
   final sessions = [...list.sessions];
   final current = view.id;
-  if (current != null) {
+  if (current != null && !hasDesktopHistory(backend ?? '')) {
     final at = sessions.indexWhere((s) => s.id == current);
     final listed = at < 0 ? null : sessions[at];
-    if (listed != null || cwd == null || _folder(view.cwd) == _folder(cwd)) {
+    if (listed != null || cwd == null || agentFolderKey(view.cwd) == agentFolderKey(cwd)) {
       final seen = listed?.updatedAt;
       final now = AgentSessionSummary(
         id: current,
@@ -284,12 +313,35 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
   /// was last open on.
   bool _shown = false;
   Object? _list;
+  final _collapsed = <String>{};
+
+  Widget _tile(AgentSessionRow row, {required bool folder, bool deletable = false}) {
+    final tile = AgentSessionTile(
+      key: ValueKey(('row', row.session.id)),
+      row: row,
+      folder: folder,
+      onTap: () {
+        unawaited(ref.read(agentChatProvider.notifier).resume(row.session));
+        widget.onClose();
+      },
+    );
+    if (!deletable) return tile;
+    return Row(
+      key: ValueKey(row.session.id),
+      children: [
+        Expanded(child: tile),
+        AgentSessionDeleteButton(row: row),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final backend = ref.watch(activeAgentBackendProvider)!;
-    final cwd = ref.watch(agentFolderPrefsProvider.select((p) => p.selected));
+    // The new-chat default must not hide sessions created by another client.
+    final grouped = hasDesktopHistory(backend);
+    final cwd = grouped ? null : ref.watch(agentFolderPrefsProvider.select((p) => p.selected));
     final label = ref.watch(
       agentBackendsProvider.select((s) => s.value?.backends.where((b) => b.id == backend).firstOrNull?.label),
     );
@@ -302,6 +354,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     final shown = TickerMode.valuesOf(context).enabled && ModalRoute.isCurrentOf(context) != false;
     final client = ref.watch(agentBackendsConnectionProvider.select((c) => c?.client));
     final which = (ref.watch(activeHostProvider), client, backend, cwd);
+    if (which != _list) _collapsed.clear();
     final needsInitialLoad = client != null && !list.loaded && !list.refreshing && !list.failed;
     if (shown && (!_shown || which != _list || needsInitialLoad)) {
       scheduleMicrotask(() {
@@ -310,6 +363,12 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     }
     _shown = shown;
     _list = which;
+    if (grouped) {
+      // A remembered chat can finish attaching after the initial catalog read.
+      ref.listen(agentChatProvider.select((v) => v.opening), (was, opening) {
+        if (was == true && !opening && _shown) sessions.refreshSoon();
+      });
+    }
     // A turn's end changes the list: a new session, a title, the order.
     ref.listen(agentChatProvider.select((v) => v.running), (was, running) {
       if (was != true || running) return;
@@ -324,7 +383,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
         children: [
-          DrawerEyebrow(l10n.agentBackendHistoryTitle(label ?? backend)),
+          if (!grouped) DrawerEyebrow(l10n.agentBackendHistoryTitle(label ?? backend)),
           if (rows.isEmpty && list.failed)
             EmptyView(
               compact: true,
@@ -341,17 +400,27 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
               ),
             ),
-          for (final row in rows)
-            AgentSessionTile(
-              key: ValueKey(row.session.id),
-              row: row,
-              // Inside one folder every row would say the same.
-              folder: cwd == null,
-              onTap: () {
-                if (!row.current) unawaited(ref.read(agentChatProvider.notifier).resume(row.session));
-                widget.onClose();
-              },
-            ),
+          if (grouped)
+            for (final group in agentWorkspaces(rows)) ...[
+              AgentWorkspaceHeader(
+                key: ValueKey(('workspace', group.id)),
+                workspace: group,
+                expanded: !_collapsed.contains(group.id),
+                onToggle: () => setState(() {
+                  if (!_collapsed.add(group.id)) _collapsed.remove(group.id);
+                }),
+                onNewChat: () {
+                  setState(() => _collapsed.remove(group.id));
+                  ref.read(nativeChatFolderProvider.notifier).select(group.path);
+                  unawaited(ref.read(agentChatProvider.notifier).newChat());
+                  widget.onClose();
+                },
+              ),
+              if (!_collapsed.contains(group.id))
+                for (final row in group.rows) _tile(row, folder: false, deletable: true),
+            ]
+          else
+            for (final row in rows) _tile(row, folder: cwd == null),
         ],
       ),
     );

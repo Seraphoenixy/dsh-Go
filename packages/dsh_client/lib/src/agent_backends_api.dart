@@ -933,6 +933,18 @@ class AgentChannel {
   /// Ends the session on the Host (its process stops).
   Future<void> close(String key) => request('close', {'key': key});
 
+  /// The host must confirm the exact native ID. A failed index update does
+  /// not undo a successful transcript deletion.
+  Future<({bool indexPending})> deleteSession(String backend, AgentSessionSummary session) async {
+    final result = asMapOrEmpty(await request('delete-session', {
+      'backend': backend,
+      'sessionId': session.id,
+      'cwd': session.cwd,
+    }));
+    if (result['deleted'] != session.id) throw const DshProtocolException('unconfirmed agent session deletion');
+    return (indexPending: result['indexPending'] == true);
+  }
+
   /// Ends every live session of [backend] (all backends when null), working
   /// ones too; how many there were.
   Future<int> closeAll({String? backend}) async =>
